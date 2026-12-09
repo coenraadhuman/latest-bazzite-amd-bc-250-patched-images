@@ -324,7 +324,7 @@ bc250-no-sleep ACTION="status":
             ;;
     esac
 
-[doc("Show or set the VRAM split, stored in CMOS. The first boot sets the recommended 512 MB once. Use: ujust bc250-vram status|recommended|<MB>, then reboot")]
+[doc("Show or set the VRAM split, stored in CMOS. It is 512 MB by default and set again automatically after a CMOS clear. bios leaves it to the BIOS menu. Use: ujust bc250-vram status|recommended|bios|<MB>, then reboot")]
 [group("bc250")]
 bc250-vram SIZE="status":
     #!/usr/bin/bash

@@ -156,30 +156,43 @@ systemctl reboot
 
 The BC-250's 16 GB is split between RAM and a fixed minimum of VRAM. The stock BIOS reserves 8 GB as VRAM, which normal programs can never use. The [BC-250 guide recommends a 512 MB split](https://elektricm.github.io/amd-bc250-docs/bios/vram/): the GPU still borrows more memory as games need it, up to the [higher VRAM ceiling](#higher-vram-ceiling), and gives it back when they close.
 
-On its first boot, the image sets the split to 512 MB with [bc250_memcfg](https://github.com/fanoush/bc250_memcfg), which works with the stock P3.00 and P5.00 BIOS, so no BIOS flash is needed for this. The split is stored in CMOS and takes effect after the reboot that the first boot does anyway. This happens once. After that, the image never changes the split by itself.
+On its first boot, the image sets the split to 512 MB with [bc250_memcfg](https://github.com/fanoush/bc250_memcfg), which works with the stock P3.00 and P5.00 BIOS, so no BIOS flash is needed for this. The split is stored in CMOS and takes effect after the reboot that the first boot does anyway.
 
-The first boot leaves the split alone if:
+A CMOS clear, for example after a BIOS flash or when the battery is removed, resets the split. The image notices at the next boot, sets your split again and reboots once.
 
-- it's already 512 MB or smaller;
-- the memory settings in CMOS don't look valid, so writing them could stop the board from booting.
+It leaves the split alone if:
 
-If Secure Boot is on, the split can't be changed, and it's tried again on the next boot.
+- it's already the split you chose;
+- the memory settings in CMOS don't look valid, so writing them could stop the board from booting;
+- Secure Boot is on, in which case it tries again on the next boot.
 
-Check the split. "Active" is the current one, "after the next boot" what's stored in CMOS:
+If setting the split doesn't take effect, usually because a modded BIOS has its own VRAM setting that wins, it stops trying after two attempts. `ujust bc250-check` then shows it as failed.
+
+Check the split. "Active" is the current one, "Chosen" the one the image keeps, "Stored in CMOS" the one used at the next boot:
 
 ```bash
 ujust bc250-vram status
 ```
 
-Set another split, in MB, and reboot. `recommended` sets 512 MB. The BC-250 doesn't boot with a 2048 MB split, so that one is refused:
+Choose another split, in MB, and reboot. `recommended` chooses 512 MB. The BC-250 doesn't boot with a 2048 MB split, so that one is refused:
 
 ```bash
-ujust bc250-vram 8192
+ujust bc250-vram 6144
 ujust bc250-vram recommended
 systemctl reboot
 ```
 
-The split is lost when CMOS is cleared, for example after a BIOS flash or when the battery is removed. Set it again with `ujust bc250-vram recommended`.
+Games that crash out of Game Mode with `Failed to pin framebuffer` in the journal need a larger split, such as 6144 MB. See [A second crash mechanism](https://elektricm.github.io/amd-bc250-docs/bios/vram/#a-second-crash-mechanism-the-kernel-parameter-does-not-fix) in the guide.
+
+### Setting the split in the BIOS menu instead
+
+A modded BIOS, such as the P3.00 Chipset Menu or MeiMeiDXE BIOS, has its own VRAM setting under Chipset > GFX Configuration. To use that instead, tell the image to leave the split alone:
+
+```bash
+ujust bc250-vram bios
+```
+
+To hand it back to the image, choose a split again, for example with `ujust bc250-vram recommended`.
 
 ## Higher VRAM ceiling
 

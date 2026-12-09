@@ -13,7 +13,7 @@ show_progress() {
 
 set_up_vram() {
     local status=0
-    /usr/libexec/bc250-vram initial || status=$?
+    /usr/libexec/bc250-vram boot || status=$?
     if (( status == 0 )); then
         should_reboot=true
     fi
