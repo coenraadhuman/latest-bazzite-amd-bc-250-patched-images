@@ -331,6 +331,7 @@ def render_notes(
             "- `amd_iommu=off` kernel argument as a backup for the BIOS IOMMU setting.",
             "- `mitigations=off` kernel argument for more CPU performance.",
             "- `ttm.pages_limit=3014656` kernel argument, raising the dynamic VRAM ceiling to 11.5 GB.",
+            "- Hardware watchdog that reboots the board after a 60-second lockup; turn it off with `ujust bc250-watchdog disable`.",
             "- Kernel arguments applied automatically on first boot; turn them off with `ujust bc250-kargs disable`.",
             "- zswap with an 8 GB swap file instead of ZRAM, set up on first boot; turn it off with `ujust bc250-zswap disable`.",
             "- Signed images for `ostree-image-signed` rebases.",

@@ -208,6 +208,30 @@ printf '[zram0]\nzram-size = ram / 2\n' | sudo tee /etc/systemd/zram-generator.c
 systemctl reboot
 ```
 
+## Hardware watchdog
+
+The BC-250 can lock up hard: the screen freezes, the journal stops mid-second, and the board stays dead until someone power-cycles it. The image arms the chip's SP5100 TCO hardware watchdog, so a lockup turns into an automatic reboot after 60 seconds. This is the setup from [bc250-buddy](https://github.com/samedayhurt/bc250-buddy).
+
+- `bc250-watchdog.service` loads the `sp5100_tco` driver. Bazzite's Deck images block that driver by default, which was meant for the Steam Deck.
+- A systemd setting makes systemd ping the watchdog, with a 60-second timeout.
+
+The watchdog only helps when the system hangs. If the power supply or the VRM trips, the board is off and no software can bring it back.
+
+Check it. `Runtime watchdog` should be `1min` and the device `SP5100 TCO timer`:
+
+```bash
+ujust bc250-watchdog status
+```
+
+Turn it off, or back on. Both apply straight away:
+
+```bash
+ujust bc250-watchdog disable
+ujust bc250-watchdog enable
+```
+
+Bazzite's own `ujust configure-watchdog disable` also keeps the image from loading the driver.
+
 ## Sleep and suspend turned off
 
 The BC-250 can only use `s2idle`, and it often doesn't wake up from it. After sitting idle the box then looks dead until it's power-cycled. The image turns sleep off:

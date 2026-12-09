@@ -1,0 +1,13 @@
+[Unit]
+Description=Load the AMD BC-250 hardware watchdog driver
+ConditionKernelCommandLine=!nowatchdog
+ConditionKernelCommandLine=!modprobe.blacklist=sp5100_tco
+ConditionPathExists=!/etc/systemd/system.conf.d/bc250-watchdog.conf
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/sbin/modprobe sp5100_tco
+
+[Install]
+WantedBy=multi-user.target

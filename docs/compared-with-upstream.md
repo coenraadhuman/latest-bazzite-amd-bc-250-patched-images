@@ -11,6 +11,7 @@ This repository is forked from [62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Imag
 | Sensors and fan control | Manual setup, read-only `nct6683` | `nct6687` loaded by the image |
 | VRM power sensors | Not included | `bc250_vrm` driver, can be turned off with `ujust bc250-vrm disable` |
 | CPU ACPI fix | Not included | Built into the initramfs |
+| Hardware watchdog | Off on Deck images | On, reboots after a 60-second lockup |
 | Sleep | Bazzite default (enabled) | Turned off |
 | IOMMU kernel argument | Not set | `amd_iommu=off` as a backup |
 | CPU mitigations | On | Off (`mitigations=off`) |

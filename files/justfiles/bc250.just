@@ -131,3 +131,55 @@ bc250-kargs ACTION="status":
             exit 1
             ;;
     esac
+
+[doc("Turn the hardware watchdog on or off. It is on by default and reboots the board after 60 seconds if it locks up. Use: ujust bc250-watchdog enable|disable|status")]
+[group("bc250")]
+bc250-watchdog ACTION="status":
+    #!/usr/bin/bash
+    set -euo pipefail
+    override="/etc/systemd/system.conf.d/bc250-watchdog.conf"
+
+    show_status() {
+        if [[ -f "${override}" ]]; then
+            echo "bc250-watchdog: disabled"
+        elif [[ "$(cat /proc/cmdline)" =~ (nowatchdog|modprobe\.blacklist=sp5100_tco) ]]; then
+            echo "bc250-watchdog: disabled by ujust configure-watchdog"
+        else
+            echo "bc250-watchdog: enabled"
+        fi
+        echo "Runtime watchdog: $(systemctl show -p RuntimeWatchdogUSec --value)"
+        if [[ -e /dev/watchdog0 ]]; then
+            echo "Device: $(cat /sys/class/watchdog/watchdog0/identity 2>/dev/null || echo /dev/watchdog0)"
+        else
+            echo "Device: none"
+        fi
+    }
+
+    enable_watchdog() {
+        if [[ "$(cat /proc/cmdline)" =~ (nowatchdog|modprobe\.blacklist=sp5100_tco) ]]; then
+            echo "Bazzite's watchdog setting is off. Turn it on first with: ujust configure-watchdog enable" >&2
+            exit 1
+        fi
+        sudo rm -f "${override}"
+        sudo modprobe sp5100_tco || true
+        sudo systemctl daemon-reexec
+        echo "The hardware watchdog is on."
+        show_status
+    }
+
+    disable_watchdog() {
+        sudo mkdir -p "$(dirname "${override}")"
+        printf '[Manager]\nRuntimeWatchdogSec=0\n' | sudo tee "${override}" >/dev/null
+        sudo systemctl daemon-reexec
+        echo "The hardware watchdog is off and stays off at boot."
+    }
+
+    case "{{ ACTION }}" in
+        enable) enable_watchdog ;;
+        disable) disable_watchdog ;;
+        status) show_status ;;
+        *)
+            echo "Usage: ujust bc250-watchdog enable|disable|status" >&2
+            exit 1
+            ;;
+    esac

@@ -20,6 +20,7 @@ None of this would be possible without the work of others. This repository simpl
 - [e-tho/bc250-acpi-fix](https://github.com/e-tho/bc250-acpi-fix): the CPU idle and frequency ACPI tables. It credits [shinf1x](https://github.com/bc250-collective/bc250-acpi-fix) for the original tables, [rw-r-r-0644](https://github.com/rw-r-r-0644/bc250-acpi-fix) for the fixes, and [mendesrr](https://github.com/mendesrr/bc250-acpi-fix-updated-8c) for 8-core support.
 - [Fred78290/nct6687d](https://github.com/Fred78290/nct6687d): the sensor and fan-control driver.
 - [Hexxeh/bc250-vrm-dkms](https://github.com/Hexxeh/bc250-vrm-dkms): the VRM sensor driver.
+- [samedayhurt/bc250-buddy](https://github.com/samedayhurt/bc250-buddy): the hardware watchdog setup, and the zswap with a swap file approach together with [NexGen-3D-Printing/SteamMachine](https://github.com/NexGen-3D-Printing/SteamMachine).
 
 ## Documentation and community toolkits
 

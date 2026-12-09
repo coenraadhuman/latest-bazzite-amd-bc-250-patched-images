@@ -48,7 +48,6 @@ A small Raspberry Pi Pico 2 W board that gives the BC-250 a real power button. I
 
 These came up while reviewing the community toolkits. Each would be an opt-in `ujust bc250-*` command with a way to undo it.
 
-- **Hardware watchdog:** reboots the board when it hangs, as in [samedayhurt/bc250-buddy](https://github.com/samedayhurt/bc250-buddy).
 - **CPU overclock (`bc250_smu_oc`):** higher CPU clocks through the SMU. It needs good cooling and a stable power supply.
 - **Bluetooth ERTM (`bluetooth.disable_ertm=0`):** from [RobertoTorino/bc250-bazzite](https://github.com/RobertoTorino/bc250-bazzite/tree/main/apps/quickfix). It may help some controllers. Check it with current kernels first.
 - **Known-bad kernel guard:** warn before updating to a kernel known to break the BC-250.

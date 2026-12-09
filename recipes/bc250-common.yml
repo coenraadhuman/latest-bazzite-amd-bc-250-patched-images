@@ -22,6 +22,7 @@ modules:
         - cyan-skillfish-governor-smu.service
         - bc250-hardware-setup.service
         - bc250-zswap-setup.service
+        - bc250-watchdog.service
       masked:
         - sleep.target
         - suspend.target
