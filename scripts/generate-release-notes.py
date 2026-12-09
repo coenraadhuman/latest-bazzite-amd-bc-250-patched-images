@@ -329,6 +329,7 @@ def render_notes(
             "- CPU idle states and frequency scaling from the `e-tho/bc250-acpi-fix` ACPI tables.",
             "- Sleep and suspend turned off, because resume from `s2idle` is unreliable on the BC-250.",
             "- `amd_iommu=off` kernel argument as a backup for the BIOS IOMMU setting.",
+            "- `mitigations=off` kernel argument for more CPU performance.",
             "- ZRAM capped at a quarter of the RAM, and an optional `ujust bc250-zswap` command for zswap with a swap file.",
             "- Signed images for `ostree-image-signed` rebases.",
             "",

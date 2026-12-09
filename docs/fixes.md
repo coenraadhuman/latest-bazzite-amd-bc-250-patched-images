@@ -96,6 +96,36 @@ rpm-ostree kargs --append-if-missing=amd_iommu=off
 systemctl reboot
 ```
 
+## CPU mitigations turned off
+
+The image sets the `mitigations=off` kernel argument. It turns off the kernel's protections against CPU side-channel attacks such as Spectre, Retbleed and Inception, which cost CPU performance on Zen 2. The BC-250 is a single-user gaming box, so the image trades that protection for speed.
+
+> [!WARNING]
+> With mitigations off, code running on the board can more easily read memory it shouldn't, for example from a malicious website or game. If you browse the web or run untrusted software on the board, consider turning them back on.
+
+Like `amd_iommu=off`, bootc applies it but a first install with `rpm-ostree rebase` doesn't. Check that it's active:
+
+```bash
+grep -o mitigations=off /proc/cmdline
+grep . /sys/devices/system/cpu/vulnerabilities/*
+```
+
+If the first command prints nothing, add it once and reboot:
+
+```bash
+rpm-ostree kargs --append-if-missing=mitigations=off
+systemctl reboot
+```
+
+To turn mitigations back on, remove it and reboot:
+
+```bash
+rpm-ostree kargs --delete-if-present=mitigations=off
+systemctl reboot
+```
+
+bootc only applies kernel-argument changes between images, so an update won't add it back unless the image changes it again.
+
 ## Smaller ZRAM
 
 The CPU and GPU share the same memory, and the GPU's dynamic VRAM comes out of it. Bazzite's ZRAM, swap compressed into RAM, can grow to half the RAM and then competes with the GPU, which the BC-250 guide links to hangs. The image caps ZRAM at a quarter of the RAM.

@@ -11,6 +11,7 @@ What every image adds:
 - **CPU power management** from the `e-tho/bc250-acpi-fix` ACPI tables: CPU idle states and frequency scaling.
 - **Sleep turned off**, because the BC-250 often doesn't wake up from it.
 - **IOMMU off** with `amd_iommu=off` as a backup for the BIOS setting.
+- **CPU mitigations off** with `mitigations=off`, for more CPU performance.
 - **Smaller ZRAM**, a quarter of the RAM, so swap doesn't compete with the GPU for shared memory. Optional zswap with a swap file through `ujust bc250-zswap`.
 
 Details, checks and how to change each fix: [Included fixes](docs/fixes.md).
@@ -48,7 +49,7 @@ systemctl reboot
 ```
 
 > [!NOTE]
-> Full install notes, including preparing the board, the IOMMU kernel argument, coming from manual fixes and rolling back, are in [Install, update and roll back](docs/install.md).
+> Full install notes, including preparing the board, the kernel arguments, coming from manual fixes and rolling back, are in [Install, update and roll back](docs/install.md).
 
 # Documentation
 
@@ -75,6 +76,7 @@ This repository is forked from [62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Imag
 | CPU ACPI fix | Not included | Built into the initramfs |
 | Sleep | Bazzite default (enabled) | Turned off |
 | IOMMU kernel argument | Not set | `amd_iommu=off` as a backup |
+| CPU mitigations | On | Off (`mitigations=off`) |
 | ZRAM | Bazzite default (half the RAM) | A quarter of the RAM, optional zswap with `ujust bc250-zswap` |
 | Governor COPR repo in the image | Left enabled | Removed after install |
 | Signing key | 62fixolab | This repo's [`cosign.pub`](cosign.pub) |

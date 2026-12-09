@@ -30,6 +30,7 @@ modules:
   - type: kargs
     kargs:
       - amd_iommu=off
+      - mitigations=off
 
   - type: script
     scripts:
