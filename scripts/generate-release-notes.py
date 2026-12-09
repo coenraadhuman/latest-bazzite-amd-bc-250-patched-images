@@ -333,6 +333,7 @@ def render_notes(
             "- `ttm.pages_limit=3014656` kernel argument, raising the dynamic VRAM ceiling to 11.5 GB.",
             "- Hardware watchdog that reboots the board after a 60-second lockup; turn it off with `ujust bc250-watchdog disable`.",
             "- Kernel arguments applied automatically on first boot; turn them off with `ujust bc250-kargs disable`.",
+            "- RADV unified memory heap for every game; turn it off with `ujust bc250-unified-heap disable`.",
             "- zswap with an 8 GB swap file instead of ZRAM, set up on first boot; turn it off with `ujust bc250-zswap disable`.",
             "- Signed images for `ostree-image-signed` rebases.",
             "",

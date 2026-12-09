@@ -183,3 +183,61 @@ bc250-watchdog ACTION="status":
             exit 1
             ;;
     esac
+
+[doc("Turn the RADV unified memory heap on or off. It is on by default and helps games that crash with out-of-memory errors. Use: ujust bc250-unified-heap enable|disable|status")]
+[group("bc250")]
+bc250-unified-heap ACTION="status":
+    #!/usr/bin/bash
+    set -euo pipefail
+    override="/etc/drirc"
+    disabled_conf='<?xml version="1.0"?>
+    <driconf>
+        <device driver="radv">
+            <application name="Default">
+                <option name="radv_enable_unified_heap_on_apu" value="false" />
+            </application>
+        </device>
+    </driconf>'
+
+    is_ours() {
+        [[ -f "${override}" ]] && [[ "$(cat "${override}")" == "${disabled_conf}" ]]
+    }
+
+    show_status() {
+        if is_ours; then
+            echo "bc250-unified-heap: disabled"
+        elif [[ -f "${override}" ]]; then
+            echo "bc250-unified-heap: enabled, unless ${override} turns it off"
+        else
+            echo "bc250-unified-heap: enabled"
+        fi
+    }
+
+    enable_heap() {
+        if is_ours; then
+            sudo rm -f "${override}"
+        elif [[ -f "${override}" ]]; then
+            echo "${override} has your own settings. Remove radv_enable_unified_heap_on_apu from it to use the image default." >&2
+            exit 1
+        fi
+        echo "The unified heap is on for games started from now on."
+    }
+
+    disable_heap() {
+        if [[ -f "${override}" ]] && ! is_ours; then
+            echo "${override} has your own settings. Add radv_enable_unified_heap_on_apu with value false to it instead." >&2
+            exit 1
+        fi
+        printf '%s\n' "${disabled_conf}" | sudo tee "${override}" >/dev/null
+        echo "The unified heap is off for games started from now on."
+    }
+
+    case "{{ ACTION }}" in
+        enable) enable_heap ;;
+        disable) disable_heap ;;
+        status) show_status ;;
+        *)
+            echo "Usage: ujust bc250-unified-heap enable|disable|status" >&2
+            exit 1
+            ;;
+    esac

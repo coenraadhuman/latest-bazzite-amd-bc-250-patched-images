@@ -164,6 +164,25 @@ systemctl reboot
 
 This doesn't fix every 512 MB crash. If the journal shows `Failed to pin framebuffer with error -12` followed by gamescope aborting, the game filled the small fixed VRAM carve that the screen's framebuffers need. A larger VRAM split avoids that. See [A second crash mechanism](https://elektricm.github.io/amd-bc250-docs/bios/vram/#a-second-crash-mechanism-the-kernel-parameter-does-not-fix) in the guide, and the [512 MB dynamic VRAM patch](to-look-into.md#512-mb-dynamic-vram-patch) still being evaluated.
 
+## RADV unified memory heap
+
+On an APU like the BC-250, RADV by default reports the shared memory as two heaps: two thirds as VRAM and one third as system memory. Some games run out of VRAM in that split and crash, even though memory is free. The image turns on `radv_enable_unified_heap_on_apu` for every game, so RADV reports one heap with all of the memory. The [BC-250 guide recommends it](https://elektricm.github.io/amd-bc250-docs/drivers/radv/#memory-management) for out-of-memory crashes.
+
+Mesa leaves this option off by default, and Bazzite turns it on only for Red Dead Redemption 2. If a game runs worse or behaves oddly, try it with the option off. For one game, add this Steam launch option:
+
+```bash
+radv_enable_unified_heap_on_apu=false %command%
+```
+
+The setting is in `/usr/share/drirc.d/90-bc250.conf`. Turn it off for every game, or back on. Games started afterwards use the new setting:
+
+```bash
+ujust bc250-unified-heap disable
+ujust bc250-unified-heap enable
+```
+
+`disable` writes `/etc/drirc`. If you already have your own `/etc/drirc`, it leaves it alone and tells you what to add.
+
 ## zswap with a swap file
 
 The CPU and GPU share the same memory, and the GPU's dynamic VRAM comes out of it. Bazzite's ZRAM, swap compressed into RAM, can grow to half the RAM and then competes with the GPU, which the BC-250 guide links to hangs. Heavy loads, such as shader compilation that briefly needs more memory than the board has, make it worse.

@@ -15,6 +15,7 @@ What every image adds:
 - **Higher VRAM ceiling** with `ttm.pages_limit`, so games no longer crash at about 8 GB of VRAM on the 512 MB split.
 - **Hardware watchdog** that reboots the board after 60 seconds if it locks up. Turn it off with `ujust bc250-watchdog disable`.
 - **Kernel arguments applied for you** on the first boot, which reboots once by itself. Turn them off with `ujust bc250-kargs disable`.
+- **RADV unified memory heap** for every game, which helps games that crash with out-of-memory errors. Turn it off with `ujust bc250-unified-heap disable`.
 - **zswap with an 8 GB swap file** instead of ZRAM, so swap doesn't compete with the GPU for shared memory and memory pressure doesn't hang the board. Turn it off with `ujust bc250-zswap disable`.
 
 Details, checks and how to change each fix: [Included fixes](docs/fixes.md).
