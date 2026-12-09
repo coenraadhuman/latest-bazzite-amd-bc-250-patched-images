@@ -241,3 +241,85 @@ bc250-unified-heap ACTION="status":
             exit 1
             ;;
     esac
+
+[doc("Turn the GPU governor that scales GPU clocks on or off. It is on by default. Use: ujust bc250-governor enable|disable|status")]
+[group("bc250")]
+bc250-governor ACTION="status":
+    #!/usr/bin/bash
+    set -euo pipefail
+    unit="cyan-skillfish-governor-smu.service"
+
+    show_status() {
+        if [[ "$(systemctl is-enabled "${unit}" 2>/dev/null || true)" == "masked" ]]; then
+            echo "bc250-governor: disabled"
+        else
+            echo "bc250-governor: enabled"
+        fi
+        echo "Service: $(systemctl is-active "${unit}" 2>/dev/null || true)"
+    }
+
+    enable_governor() {
+        sudo systemctl unmask "${unit}"
+        sudo systemctl enable --now "${unit}"
+        echo "The GPU governor is on and starts at every boot."
+    }
+
+    disable_governor() {
+        sudo systemctl disable --now "${unit}"
+        sudo systemctl mask "${unit}"
+        echo "The GPU governor is off and stays off at boot. GPU clocks no longer scale with load."
+    }
+
+    case "{{ ACTION }}" in
+        enable) enable_governor ;;
+        disable) disable_governor ;;
+        status) show_status ;;
+        *)
+            echo "Usage: ujust bc250-governor enable|disable|status" >&2
+            exit 1
+            ;;
+    esac
+
+[doc("Turn the no-sleep fix on or off. It is on by default, because the BC-250 often doesn't wake up from sleep. disable lets the board sleep again. Use: ujust bc250-no-sleep enable|disable|status")]
+[group("bc250")]
+bc250-no-sleep ACTION="status":
+    #!/usr/bin/bash
+    set -euo pipefail
+    targets=(sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target)
+    sleep_override="/etc/systemd/sleep.conf.d/bc250-no-sleep.conf"
+    logind_override="/etc/systemd/logind.conf.d/bc250-no-sleep.conf"
+
+    show_status() {
+        if [[ -f "${sleep_override}" ]]; then
+            echo "bc250-no-sleep: disabled, sleep is allowed"
+        else
+            echo "bc250-no-sleep: enabled, sleep is blocked"
+        fi
+        for target in "${targets[@]}"; do
+            echo "  ${target}: $(systemctl is-enabled "${target}" 2>/dev/null || true)"
+        done
+    }
+
+    enable_no_sleep() {
+        sudo rm -f "${sleep_override}" "${logind_override}"
+        sudo systemctl mask "${targets[@]}"
+        echo "Sleep is blocked again. Reboot to apply it everywhere: systemctl reboot"
+    }
+
+    disable_no_sleep() {
+        sudo mkdir -p "$(dirname "${sleep_override}")" "$(dirname "${logind_override}")"
+        printf '[Sleep]\n' | sudo tee "${sleep_override}" >/dev/null
+        printf '[Login]\n' | sudo tee "${logind_override}" >/dev/null
+        sudo systemctl unmask "${targets[@]}"
+        echo "Sleep is allowed again. Reboot to apply it everywhere: systemctl reboot"
+    }
+
+    case "{{ ACTION }}" in
+        enable) enable_no_sleep ;;
+        disable) disable_no_sleep ;;
+        status) show_status ;;
+        *)
+            echo "Usage: ujust bc250-no-sleep enable|disable|status" >&2
+            exit 1
+            ;;
+    esac

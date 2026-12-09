@@ -6,10 +6,10 @@ Signed Bazzite images for AMD BC-250 boards, aimed at working out of the box. Th
 
 What every image adds:
 
-- **GPU frequency scaling** with `cyan-skillfish-governor-smu`, including the MangoHud/radeontop `655%` GPU usage fix.
-- **Temperature sensors and fan control** through the `nct6687` driver, plus CPU and GPU power, current and VRM temperatures through the `bc250_vrm` driver.
+- **GPU frequency scaling** with `cyan-skillfish-governor-smu`, including the MangoHud/radeontop `655%` GPU usage fix. Turn it off with `ujust bc250-governor disable`.
+- **Temperature sensors and fan control** through the `nct6687` driver, plus CPU and GPU power, current and VRM temperatures through the `bc250_vrm` driver. Turn the VRM driver off with `ujust bc250-vrm disable`.
 - **CPU power management** from the `e-tho/bc250-acpi-fix` ACPI tables: CPU idle states and frequency scaling.
-- **Sleep turned off**, because the BC-250 often doesn't wake up from it.
+- **Sleep turned off**, because the BC-250 often doesn't wake up from it. Allow it again with `ujust bc250-no-sleep disable`.
 - **IOMMU off** with `amd_iommu=off` as a backup for the BIOS setting.
 - **CPU mitigations off** with `mitigations=off`, for more CPU performance.
 - **Higher VRAM ceiling** with `ttm.pages_limit`, so games no longer crash at about 8 GB of VRAM on the 512 MB split.

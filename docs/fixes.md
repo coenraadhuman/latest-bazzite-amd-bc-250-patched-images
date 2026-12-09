@@ -29,6 +29,13 @@ The governor's settings are in `/etc/cyan-skillfish-governor-smu/config.toml`. R
 sudo systemctl restart cyan-skillfish-governor-smu
 ```
 
+Turn the governor off, or back on. Both apply straight away. With it off, GPU clocks no longer scale with load:
+
+```bash
+ujust bc250-governor disable
+ujust bc250-governor enable
+```
+
 ## Temperature sensors and fan control
 
 The board's Nuvoton NCT6686D chip needs the `nct6687` driver for fan control. Bazzite already ships that driver. The image loads it with `force=1` and blocks the older read-only `nct6683` driver, because loading both conflicts.
@@ -259,17 +266,15 @@ The BC-250 can only use `s2idle`, and it often doesn't wake up from it. After si
 - The sleep targets are masked, which also stops Steam Game Mode's own idle suspend.
 - The suspend and hibernate keys are ignored. The power button works as before.
 
-Check that sleep is disabled:
+Check that sleep is blocked:
 
 ```bash
-systemctl status suspend.target --no-pager
+ujust bc250-no-sleep status
 ```
 
-If a future BIOS or kernel makes resume reliable on your board, you can turn sleep back on:
+If a future BIOS or kernel makes resume reliable on your board, turn the fix off to allow sleep again, and reboot. `enable` blocks sleep again:
 
 ```bash
-sudo systemctl unmask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
-sudo mkdir -p /etc/systemd/sleep.conf.d
-printf '[Sleep]\nAllowSuspend=yes\n' | sudo tee /etc/systemd/sleep.conf.d/bc250-allow-sleep.conf
+ujust bc250-no-sleep disable
 systemctl reboot
 ```
