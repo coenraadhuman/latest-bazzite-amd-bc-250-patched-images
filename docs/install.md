@@ -71,13 +71,17 @@ After cleaning up, run the checks in [Included fixes](fixes.md). In particular, 
 
 ## Updates
 
-A new Bazzite stable release triggers a build of the images. A daily check against the Bazzite `stable` base images also triggers one. Only images whose Bazzite base changed are rebuilt.
+New images are published shortly after each Bazzite stable release. Your system downloads them in the background and switches to them on the next reboot, like any Bazzite system. Every update is checked against this repository's signing key.
 
-Update as on any Bazzite system:
+To update straight away, use Settings → System → Check for updates in Game Mode, or:
 
 ```bash
 ujust update
 ```
+
+The OS update channel in Steam stays on Stable, because these images only follow Bazzite stable. Picking another channel there won't move you off the BC-250 image.
+
+If an update adds a new BC-250 kernel argument, the first boot after it applies the argument and reboots once by itself. Kernel arguments you removed stay removed.
 
 ## Roll back
 

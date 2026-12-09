@@ -1,0 +1,18 @@
+#!/usr/bin/bash
+
+case "${1:-}" in
+    -c|-l)
+        echo rel
+        ;;
+    rel|latest|stable)
+        echo "Already on the stable channel of the BC-250 image."
+        ;;
+    "")
+        echo "Usage: steamos-select-branch <stable>" >&2
+        exit 1
+        ;;
+    *)
+        echo "The BC-250 image only has a stable channel. Staying on stable." >&2
+        exit 1
+        ;;
+esac

@@ -25,7 +25,7 @@ BASE_PACKAGES = [
     {
         "kind": "normal",
         "family": "Deck",
-        "variant": "Deck / Game Mode",
+        "variant": "Deck / Game Mode (KDE desktop)",
         "name": "bazzite-bc250-patched-deck",
     },
     {
@@ -270,13 +270,6 @@ def base_version_summary(entries: list[dict]) -> str:
     return "; ".join(parts)
 
 
-def channel_labels_for_entries(entries: list[dict]) -> str:
-    channel_order = [channel["channel"] for channel in CHANNELS]
-    channel_labels = {channel["channel"]: channel["label"] for channel in CHANNELS}
-    present = {entry["channel"] for entry in entries}
-    return ", ".join(channel_labels[channel] for channel in channel_order if channel in present)
-
-
 def channel_entries(entries: list[dict], channel: str, kind: str) -> list[dict]:
     return [entry for entry in entries if entry["channel"] == channel and entry["kind"] == kind]
 
@@ -305,17 +298,16 @@ def render_notes(
         "New Bazzite AMD BC-250 patched image batch published to GHCR.",
         "",
         "> [!IMPORTANT]",
-        "> These are OCI images, not ISOs. Install or update with `rpm-ostree rebase`.",
+        "> These are OCI images, not ISOs. Install stock Bazzite first, then rebase to one of these images.",
+        f"> Coming from stock Bazzite, follow the install steps: {repo_url}/blob/main/docs/install.md",
         "",
         "## What changed",
         "",
-        "- Rebuilt from updated official Bazzite channel bases.",
-        f"- Bazzite base versions: {base_version_summary(entries)}.",
-        f"- Published updated channels: {channel_labels_for_entries(entries)}.",
+        f"- Built on Bazzite base versions: {base_version_summary(entries)}.",
     ]
 
     if normal_entries:
-        lines.append(f"- Published updated normal images: {family_summary(normal_entries)}.")
+        lines.append(f"- Published images: {family_summary(normal_entries)}.")
 
 
     lines.extend(
@@ -323,18 +315,21 @@ def render_notes(
             "",
             "## Included in every image",
             "",
+            "Every fix is on by default. Fixes with a `ujust` command can be turned off with it.",
+            "",
             "- GPU frequency scaling with `cyan-skillfish-governor-smu`, including the MangoHud/radeontop `655%` GPU usage fix.",
             "- Temperature sensors and fan control through the `nct6687` driver.",
-            "- CPU and GPU power, current and VRM temperature sensors through the `bc250_vrm` driver.",
+            "- CPU and GPU power, current and VRM temperature sensors through the `bc250_vrm` driver (`ujust bc250-vrm`).",
             "- CPU idle states and frequency scaling from the `e-tho/bc250-acpi-fix` ACPI tables.",
-            "- Sleep and suspend turned off, because resume from `s2idle` is unreliable on the BC-250.",
-            "- `amd_iommu=off` kernel argument as a backup for the BIOS IOMMU setting.",
-            "- `mitigations=off` kernel argument for more CPU performance.",
-            "- `ttm.pages_limit=3014656` kernel argument, raising the dynamic VRAM ceiling to 11.5 GB.",
-            "- Hardware watchdog that reboots the board after a 60-second lockup; turn it off with `ujust bc250-watchdog disable`.",
-            "- Kernel arguments applied automatically on first boot; turn them off with `ujust bc250-kargs disable`.",
-            "- RADV unified memory heap for every game; turn it off with `ujust bc250-unified-heap disable`.",
-            "- zswap with an 8 GB swap file instead of ZRAM, set up on first boot; turn it off with `ujust bc250-zswap disable`.",
+            "- Sleep and suspend turned off, because the BC-250 often doesn't wake up from it.",
+            "- Kernel arguments, applied automatically on first boot (`ujust bc250-kargs`):",
+            "  - `amd_iommu=off` as a backup for the BIOS IOMMU setting;",
+            "  - `mitigations=off` for more CPU performance;",
+            "  - `ttm.pages_limit=3014656`, raising the dynamic VRAM ceiling to 11.5 GB.",
+            "- RADV unified memory heap for every game (`ujust bc250-unified-heap`).",
+            "- zswap with an 8 GB swap file instead of ZRAM, set up on first boot (`ujust bc250-zswap`). Without it, ZRAM is capped at a quarter of the RAM.",
+            "- Hardware watchdog that reboots the board after a 60-second lockup (`ujust bc250-watchdog`).",
+            "- Steam's OS update channel stays on Stable, so it can't switch you off the BC-250 image.",
             "- Signed images for `ostree-image-signed` rebases.",
             "",
         ]
@@ -353,7 +348,9 @@ def render_notes(
                     "",
                     markdown_table(normal, owner, repo_url),
                     "",
-                    f"### Install {channel['label'].lower()} images",
+                    f"### Switch to signed {channel['label'].lower()} images",
+                    "",
+                    "Run these after the first, unverified rebase from the install steps, or to move between variants of the same desktop.",
                     "",
                 ]
             )
