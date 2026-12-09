@@ -55,6 +55,7 @@ Before rebasing, read [Install, update and roll back](docs/install.md). It cover
 | What each fix does, how to check it, how to change it | [docs/fixes.md](docs/fixes.md) |
 | Rebase 404s, Sunshine crashes | [docs/troubleshooting.md](docs/troubleshooting.md) |
 | The projects this builds on | [docs/references.md](docs/references.md) |
+| Projects and ideas still being evaluated | [docs/to-look-into.md](docs/to-look-into.md) |
 
 # Compared with the 62fixolab images
 

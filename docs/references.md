@@ -33,4 +33,6 @@ None of this would be possible without the work of others. This repository simpl
 - [ujust commands](https://docs.bazzite.gg/Installing_and_Managing_Software/ujust/)
 - [Sunshine](https://docs.bazzite.gg/Advanced/sunshine/)
 
+Projects and ideas that are not in the images yet are listed in [Things to look into](to-look-into.md).
+
 Licences of bundled third-party files are listed in [NOTICE](../NOTICE).
