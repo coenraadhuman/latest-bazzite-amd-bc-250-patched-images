@@ -1,35 +1,37 @@
 # Install, update and roll back
 
-## Before you start
+## Install from scratch
 
-This assumes your BC-250 already works on stock Bazzite. Recommended baseline:
-
-- Modified BIOS, with VRAM set to 512 MB dynamic.
-- IOMMU disabled.
-- Enough cooling, and a PSU with enough 12 V headroom.
-
-See the [AMD BC-250 Bazzite guide](https://elektricm.github.io/amd-bc250-docs/linux/bazzite/) for the BIOS and hardware side.
+These steps start from a clean install. The examples use the Deck image: replace `deck` with your variant from the [image table](../README.md#which-image-should-i-use).
 
 > [!WARNING]
-> Bazzite documents that rebasing between desktop environments (KDE <-> GNOME) can cause issues and is unsupported. Pick the image that matches the desktop you already have. The image table is in the [README](../README.md#which-image-should-i-use).
+> Bazzite documents that rebasing between desktop environments (KDE <-> GNOME) can cause issues and is unsupported. Pick the image that matches the desktop you install.
 
-## Rebase to an image
+1. **Prepare the board.** Flash the modified BIOS, set VRAM to 512 MB dynamic and turn IOMMU off. Make sure the board has enough cooling and a PSU with enough 12 V headroom. See the [AMD BC-250 Bazzite guide](https://elektricm.github.io/amd-bc250-docs/linux/bazzite/).
+2. **Install stock Bazzite.** Download the ISO for the matching Bazzite base from [bazzite.gg](https://bazzite.gg/) and install it as usual ([Bazzite installation guide](https://docs.bazzite.gg/General/Installation_Guide/)). Use the same desktop as the image you picked.
+3. **Finish the first boot.** Complete the setup, then open a terminal. On a Deck image, switch to the desktop first (Steam menu → Power → Switch to Desktop) and open Konsole or Terminal.
+4. **Rebase to the patched image.** The first rebase is unverified, because the system doesn't have this repository's signing key yet. The image installs the key:
 
-The examples use the Deck image. Replace `deck` with your variant.
+   ```bash
+   rpm-ostree rebase ostree-unverified-registry:ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
+   systemctl reboot
+   ```
 
-The first rebase is unverified, because your system does not have this repository's signing key yet. The image installs the key and the signing policy:
+5. **Switch to signature-verified updates:**
 
-```bash
-rpm-ostree rebase ostree-unverified-registry:ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
-systemctl reboot
-```
+   ```bash
+   rpm-ostree rebase ostree-image-signed:docker://ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
+   systemctl reboot
+   ```
 
-After the reboot, switch to signature-verified updates:
+6. **Add the IOMMU backup kernel argument.** `rpm-ostree rebase` doesn't apply the image's kernel arguments, so add it once:
 
-```bash
-rpm-ostree rebase ostree-image-signed:docker://ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
-systemctl reboot
-```
+   ```bash
+   rpm-ostree kargs --append-if-missing=amd_iommu=off
+   systemctl reboot
+   ```
+
+7. **Check the fixes.** `rpm-ostree status` should show the signed image. The checks for each fix are in [Included fixes](fixes.md).
 
 If the rebase fails with a 404, see [Old COPR causes 404 during rebase](troubleshooting.md#old-copr-causes-404-during-rebase).
 
@@ -64,7 +66,7 @@ ujust regenerate-grub
 
 Layered governor. The image already includes the governor. If `rpm-ostree status` lists `cyan-skillfish-governor-smu` or `oberon-governor` under `LayeredPackages`, remove it with `rpm-ostree uninstall`.
 
-After cleaning up, run the checks in [Included fixes](fixes.md). In particular, check that the `amd_iommu=off` kernel argument is active: a first install with `rpm-ostree rebase` doesn't apply it. See [IOMMU turned off](fixes.md#iommu-turned-off-backup).
+After cleaning up, run the checks in [Included fixes](fixes.md). In particular, check that the `amd_iommu=off` kernel argument is active. See [IOMMU turned off](fixes.md#iommu-turned-off-backup).
 
 ## Updates
 

@@ -33,19 +33,22 @@ There is one image for each current AMD/Intel (non-NVIDIA) Bazzite image. Pick t
 
 # Install
 
-Your BC-250 should already work on stock Bazzite. Rebase once unverified, reboot, then switch to signature-verified updates. Replace `deck` with your variant:
+Install stock Bazzite with the same desktop as your image, then rebase. Replace `deck` with your variant:
 
 ```bash
 rpm-ostree rebase ostree-unverified-registry:ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
 systemctl reboot
 ```
 
+After the reboot, switch to signature-verified updates:
+
 ```bash
 rpm-ostree rebase ostree-image-signed:docker://ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
 systemctl reboot
 ```
 
-Before rebasing, read [Install, update and roll back](docs/install.md). It covers the hardware baseline, removing fixes you applied by hand, and rolling back.
+> [!NOTE]
+> Full install notes, including preparing the board, the IOMMU kernel argument, coming from manual fixes and rolling back, are in [Install, update and roll back](docs/install.md).
 
 # Documentation
 
