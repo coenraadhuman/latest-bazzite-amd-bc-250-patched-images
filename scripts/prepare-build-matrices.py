@@ -18,12 +18,6 @@ NORMAL_RECIPES = {
     "dx-gnome": ("bazzite-dx-gnome-patched.yml", "bazzite-bc250-patched-dx-gnome"),
 }
 
-FORTYCU_RECIPES = {
-    "deck": ("bazzite-deck-patched-40cu.yml", "bazzite-bc250-patched-deck-40cu"),
-    "gnome": ("bazzite-gnome-patched-40cu.yml", "bazzite-bc250-patched-gnome-40cu"),
-    "kde": ("bazzite-kde-patched-40cu.yml", "bazzite-bc250-patched-kde-40cu"),
-}
-
 
 def read_digest_file(path: Path) -> dict[tuple[str, str], str]:
     digests: dict[tuple[str, str], str] = {}
@@ -35,14 +29,12 @@ def read_digest_file(path: Path) -> dict[tuple[str, str], str]:
         if not line:
             continue
 
-        # Current format: channel<TAB>variant<TAB>base_image<TAB>digest
         parts = line.split("\t")
         if len(parts) >= 4:
             channel, variant, _base_image, digest = parts[:4]
             digests[(channel, variant)] = digest
             continue
 
-        # Legacy stable cache format kept for migration from the previous workflow.
         if "=" in line:
             variant, digest = line.split("=", 1)
             digests[("stable", variant)] = digest
@@ -104,11 +96,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--current", required=True, type=Path)
     parser.add_argument("--previous", type=Path)
     parser.add_argument("--force", action="store_true")
-    parser.add_argument(
-        "--with-40cu",
-        action="store_true",
-        help="Also emit the experimental 40CU matrix (off by default).",
-    )
     return parser.parse_args()
 
 
@@ -119,7 +106,6 @@ def main() -> int:
     previous = read_digest_file(args.previous) if args.previous else {}
 
     normal: list[dict[str, str]] = []
-    fortycu: list[dict[str, str]] = []
 
     for entry in current_entries:
         key = (entry["channel"], entry["variant"])
@@ -131,21 +117,13 @@ def main() -> int:
         normal_recipe, normal_package = NORMAL_RECIPES[variant]
         normal.append(matrix_entry(entry, normal_recipe, normal_package))
 
-        if args.with_40cu and variant in FORTYCU_RECIPES:
-            fortycu_recipe, fortycu_package = FORTYCU_RECIPES[variant]
-            fortycu.append(matrix_entry(entry, fortycu_recipe, fortycu_package))
-
     normal_matrix = {"include": normal}
-    fortycu_matrix = {"include": fortycu}
-    total_count = len(normal) + len(fortycu)
 
     github_output(
         {
             "normal-matrix": json.dumps(normal_matrix, separators=(",", ":")),
             "normal-count": str(len(normal)),
-            "fortycu-matrix": json.dumps(fortycu_matrix, separators=(",", ":")),
-            "fortycu-count": str(len(fortycu)),
-            "should-build": "true" if total_count else "false",
+            "should-build": "true" if normal else "false",
         }
     )
 

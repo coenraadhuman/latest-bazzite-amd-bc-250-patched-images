@@ -2,7 +2,7 @@ Bazzite AMD BC-250 Patched Images
 Copyright 2026 FixoLab
 
 This repository's original files are licensed under the MIT License unless a
-file or vendored directory states otherwise.
+file states otherwise.
 
 The root LICENSE file applies only to this repository's original files. It does
 not relicense third-party projects, vendored sources, base images, packages, or
@@ -25,20 +25,7 @@ This project builds on and/or packages work from the following projects:
   License: MIT License
   Note: installed from COPR; not vendored as source in this repository.
 
-- bc250-40cu-unlock
-  https://github.com/duggasco/bc250-40cu-unlock
-  Upstream declared license: GPL-2.0
-  Vendored paths:
-    vendor/bc250-40cu-unlock/
-    files/system/usr/share/bc250-40cu/vendor/bc250-40cu-unlock/
-
-- bc250-cu-live-manager
-  https://github.com/WinnieLV/bc250-cu-live-manager
-  Upstream declared license: none detected at time of review.
-  Vendored paths:
-    vendor/bc250-cu-live-manager/
-    files/system/usr/share/bc250-40cu/vendor/bc250-cu-live-manager/
-
-The experimental 40CU images include third-party research/tooling for BC-250
-runtime CU testing. Those third-party files remain subject to their upstream
-authors' licensing terms and notices.
+- Latest-Bazzite-AMD-BC-250-Patched-Images (FixoLab), the project this
+  repository is forked from
+  https://github.com/62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Images
+  License: MIT License

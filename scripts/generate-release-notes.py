@@ -58,24 +58,6 @@ BASE_PACKAGES = [
         "variant": "DX GNOME (developer tools)",
         "name": "bazzite-bc250-patched-dx-gnome",
     },
-    {
-        "kind": "40cu",
-        "family": "Deck",
-        "variant": "Deck / Game Mode 40CU",
-        "name": "bazzite-bc250-patched-deck-40cu",
-    },
-    {
-        "kind": "40cu",
-        "family": "GNOME",
-        "variant": "GNOME 40CU",
-        "name": "bazzite-bc250-patched-gnome-40cu",
-    },
-    {
-        "kind": "40cu",
-        "family": "KDE",
-        "variant": "KDE 40CU",
-        "name": "bazzite-bc250-patched-kde-40cu",
-    },
 ]
 
 FAMILY_ORDER = ["Deck", "Deck GNOME", "GNOME", "KDE", "DX", "DX GNOME"]
@@ -316,7 +298,6 @@ def render_notes(
 ) -> str:
     repo_url = f"https://github.com/{owner}/{repo}"
     normal_entries = [entry for entry in entries if entry["kind"] == "normal"]
-    experimental_entries = [entry for entry in entries if entry["kind"] == "40cu"]
 
     lines: list[str] = [
         f"# Bazzite BC-250 Patched Images {date_display}",
@@ -336,8 +317,6 @@ def render_notes(
     if normal_entries:
         lines.append(f"- Published updated normal images: {family_summary(normal_entries)}.")
 
-    if experimental_entries:
-        lines.append(f"- Published updated optional experimental `-40cu` images: {family_summary(experimental_entries)}.")
 
     lines.extend(
         [
@@ -354,7 +333,6 @@ def render_notes(
 
     for channel in CHANNELS:
         normal = channel_entries(entries, channel["channel"], "normal")
-        experimental = channel_entries(entries, channel["channel"], "40cu")
 
         if normal:
             section_name = "Recommended stable images" if channel["channel"] == "stable" else f"{channel['label']} images"
@@ -362,7 +340,7 @@ def render_notes(
                 [
                     f"## {section_name}",
                     "",
-                    "Use these unless you are deliberately testing extra CUs." if channel["channel"] == "stable" else "Use these only if you deliberately want this Bazzite update channel.",
+                    "Pick the image that matches the Bazzite image you would otherwise install.",
                     "",
                     markdown_table(normal, owner, repo_url),
                     "",
@@ -382,61 +360,15 @@ def render_notes(
                 ]
             )
 
-        if experimental:
-            section_name = (
-                "Experimental stable 40CU images"
-                if channel["channel"] == "stable"
-                else f"Experimental {channel['label']} 40CU images"
-            )
-            lines.extend(
-                [
-                    f"## {section_name}",
-                    "",
-                    "> [!CAUTION]",
-                    "> The `-40cu` images do not force 40CU on boot. They include tools to test extra CUs. 32CU/40CU stability is silicon lottery.",
-                    "",
-                    markdown_table(experimental, owner, repo_url),
-                    "",
-                    f"Full 40CU guide: {repo_url}/blob/main/docs/40cu.md",
-                    "",
-                    f"### Install {channel['label'].lower()} experimental 40CU images",
-                    "",
-                    "Use these only if you want to test optional CU unlock tooling.",
-                    "",
-                ]
-            )
-
-            for entry in experimental:
-                lines.append(install_block(owner, entry, "latest"))
-                lines.append("")
-
-            lines.extend(
-                [
-                    "Pin this exact build by replacing `latest` with the exact tag from the table above.",
-                    "",
-                ]
-            )
 
     lines.extend(
         [
             "## Documentation",
             "",
             f"- Main README: {repo_url}",
+            "",
         ]
     )
-
-    if experimental_entries:
-        lines.extend(
-            [
-                f"- Full 40CU guide: {repo_url}/blob/main/docs/40cu.md",
-                "",
-                "> [!WARNING]",
-                "> If you install a `-40cu` image, read the 40CU guide before saving any boot profile. The image includes testing tools, but extra CUs are still silicon lottery.",
-                "",
-            ]
-        )
-    else:
-        lines.append("")
 
     lines.extend(
         [

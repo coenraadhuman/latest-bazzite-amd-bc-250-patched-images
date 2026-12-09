@@ -14,11 +14,6 @@ on:
         required: false
         type: boolean
         default: false
-      with_40cu:
-        description: "Also build the experimental 40CU images"
-        required: false
-        type: boolean
-        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
@@ -34,8 +29,6 @@ jobs:
       digests-tsv: ${{ steps.base-digests.outputs.digests-tsv }}
       normal-matrix: ${{ steps.build-plan.outputs.normal-matrix }}
       normal-count: ${{ steps.build-plan.outputs.normal-count }}
-      fortycu-matrix: ${{ steps.build-plan.outputs.fortycu-matrix }}
-      fortycu-count: ${{ steps.build-plan.outputs.fortycu-count }}
       should-build: ${{ steps.build-plan.outputs.should-build }}
     steps:
       - name: Checkout repository
@@ -54,7 +47,6 @@ jobs:
             docker buildx imagetools inspect "$1" | awk '/Digest:/ {print $2; exit}'
           }
 
-          # Every current AMD/Intel (non-NVIDIA) Bazzite image. Only stable for now.
           declare -A base_images=(
             [kde]="ghcr.io/ublue-os/bazzite"
             [gnome]="ghcr.io/ublue-os/bazzite-gnome"
@@ -109,9 +101,6 @@ jobs:
           if [[ "${FORCE_BUILD}" == "true" ]]; then
             force_args+=(--force)
           fi
-          if [[ "${WITH_40CU}" == "true" ]]; then
-            force_args+=(--with-40cu)
-          fi
 
           previous_file=".base-image-digests/digests.tsv"
           if [[ ! -f "$previous_file" && -f ".base-image-digests/digests.txt" ]]; then
@@ -124,13 +113,12 @@ jobs:
             "${force_args[@]}"
         env:
           FORCE_BUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.force_build == true }}
-          WITH_40CU: ${{ github.event_name == 'workflow_dispatch' && inputs.with_40cu == true }}
 
   bluebuild:
     name: Build Custom Image
     environment: build
     needs: base-digests
-    if: needs.base-digests.outputs.normal-count != '0' && github.ref_name != '40cu'
+    if: needs.base-digests.outputs.normal-count != '0'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -205,92 +193,13 @@ jobs:
 
           bluebuild build -v "$generated_recipe"
 
-  bluebuild_40cu:
-    name: Build Custom 40CU Image
-    environment: build
-    needs: base-digests
-    if: needs.base-digests.outputs.fortycu-count != '0' && (github.ref_name == github.event.repository.default_branch || github.ref_name == '40cu')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix: ${{ fromJson(needs.base-digests.outputs.fortycu-matrix) }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Maximize build space
-        uses: hastd/free-disk-space@68572aeaadb7f76bd408246328e95926323402b5
-        with:
-          skip-if-available: "80G"
-
-      - name: Set up Docker Buildx
-        run: |
-          docker buildx create --name bluebuild-builder --driver docker-container --use
-          docker buildx inspect --bootstrap
-
-      - name: Install BlueBuild
-        run: |
-          set -euo pipefail
-
-          sudo docker create \
-            --name blue-build-installer \
-            ghcr.io/blue-build/cli:v0.9-installer
-          sudo docker cp blue-build-installer:/out/bluebuild /usr/bin/bluebuild
-          sudo docker rm blue-build-installer
-
-          bluebuild --version
-
-      - name: Install cosign
-        env:
-          COSIGN_VERSION: v3.0.6
-        run: |
-          set -euo pipefail
-
-          curl -fsSL \
-            -o cosign \
-            "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-linux-amd64"
-          sudo install -m 0755 cosign /usr/local/bin/cosign
-          rm cosign
-
-          cosign version
-
-      - name: Build Custom 40CU Image
-        env:
-          BB_BUILD_PUSH: "true"
-          BB_PASSWORD: ${{ github.token }}
-          BB_USERNAME: ${{ github.repository_owner }}
-          BB_REGISTRY: ghcr.io
-          BB_REGISTRY_NAMESPACE: ${{ github.repository_owner }}
-          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
-          COSIGN_PASSWORD: ""
-          GH_TOKEN: ${{ github.token }}
-          GH_PR_EVENT_NUMBER: ${{ github.event.number }}
-          RUST_LOG_STYLE: always
-          CLICOLOR_FORCE: "1"
-        run: |
-          generated_recipe="recipes/.generated-${{ matrix.channel }}-${{ matrix.recipe }}"
-          scripts/render-channel-recipe.py \
-            --recipe "recipes/${{ matrix.recipe }}" \
-            --output "$generated_recipe" \
-            --channel "${{ matrix.channel }}" \
-            --name "${{ matrix.image_name }}"
-
-          bluebuild build -v "$generated_recipe"
 
   save-base-digests:
     name: Save Bazzite channel digest cache
     needs:
       - base-digests
       - bluebuild
-      - bluebuild_40cu
-    if: always() && needs.base-digests.outputs.should-build == 'true' && (needs.bluebuild.result == 'success' || needs.bluebuild.result == 'skipped') && (needs.bluebuild_40cu.result == 'success' || needs.bluebuild_40cu.result == 'skipped')
+    if: always() && needs.base-digests.outputs.should-build == 'true' && (needs.bluebuild.result == 'success' || needs.bluebuild.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - name: Record base image digests
@@ -315,8 +224,7 @@ jobs:
     needs:
       - base-digests
       - bluebuild
-      - bluebuild_40cu
-    if: needs.base-digests.outputs.should-build == 'true' && github.ref_name == github.event.repository.default_branch && (needs.bluebuild.result == 'success' || needs.bluebuild.result == 'skipped') && (needs.bluebuild_40cu.result == 'success' || needs.bluebuild_40cu.result == 'skipped')
+    if: needs.base-digests.outputs.should-build == 'true' && github.ref_name == github.event.repository.default_branch && (needs.bluebuild.result == 'success' || needs.bluebuild.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: write

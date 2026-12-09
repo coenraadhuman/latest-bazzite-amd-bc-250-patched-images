@@ -17,8 +17,6 @@ jobs:
     name: Trigger build on a new Bazzite stable release
     runs-on: ubuntu-latest
     steps:
-      # releases/latest only returns the newest non-prerelease, so testing-* and unstable-* are ignored.
-      # Upstream publishes it at the end of the stable build, once the images are already pushed.
       - name: Read latest Bazzite stable release
         id: latest
         env:
