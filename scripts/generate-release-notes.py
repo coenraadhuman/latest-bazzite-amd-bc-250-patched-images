@@ -19,16 +19,6 @@ CHANNELS = [
         "label": "Stable",
         "suffix": "",
     },
-    {
-        "channel": "testing",
-        "label": "Testing",
-        "suffix": "-testing",
-    },
-    {
-        "channel": "unstable",
-        "label": "Unstable",
-        "suffix": "-unstable",
-    },
 ]
 
 BASE_PACKAGES = [
@@ -51,6 +41,24 @@ BASE_PACKAGES = [
         "name": "bazzite-bc250-patched-kde",
     },
     {
+        "kind": "normal",
+        "family": "Deck GNOME",
+        "variant": "Deck / Game Mode (GNOME desktop)",
+        "name": "bazzite-bc250-patched-deck-gnome",
+    },
+    {
+        "kind": "normal",
+        "family": "DX",
+        "variant": "DX (KDE, developer tools)",
+        "name": "bazzite-bc250-patched-dx",
+    },
+    {
+        "kind": "normal",
+        "family": "DX GNOME",
+        "variant": "DX GNOME (developer tools)",
+        "name": "bazzite-bc250-patched-dx-gnome",
+    },
+    {
         "kind": "40cu",
         "family": "Deck",
         "variant": "Deck / Game Mode 40CU",
@@ -70,6 +78,8 @@ BASE_PACKAGES = [
     },
 ]
 
+FAMILY_ORDER = ["Deck", "Deck GNOME", "GNOME", "KDE", "DX", "DX GNOME"]
+
 PACKAGES = [
     {
         **base_package,
@@ -80,25 +90,6 @@ PACKAGES = [
     for channel in CHANNELS
     for base_package in BASE_PACKAGES
 ]
-
-SPONSORS = """# 🎉 Sponsors
-
-## Printer Tools App
-[![Banner - Printer Tools App](https://github.com/62fixolab/62fixolab/raw/master/assets/banner-printer-tools.png)](https://printertools.app)
-
-## Scooter Tools App
-[![Banner - Scooter Tools App](https://github.com/62fixolab/62fixolab/raw/master/assets/banner-scooter-tools.png)](https://scootertools.app)
-
-## AdMate App
-[![Banner - AdMate App](https://github.com/62fixolab/62fixolab/raw/master/assets/banner-admate.png)](https://admate.dev)
-
-## IPCam Tools App
-[![Banner - IPCam Tools App](https://github.com/62fixolab/62fixolab/raw/master/assets/banner-ipcam-tools.png)](https://ipcamtools.app)
-
-## Pocket Tools App
-[![Banner - Pocket Tools App](https://github.com/62fixolab/62fixolab/raw/master/assets/banner-pocket-tools.png)](https://pocketools.app)
-"""
-
 
 def normalize_date(value: str | None) -> tuple[str, str]:
     if value is None:
@@ -268,9 +259,9 @@ def markdown_table(entries: list[dict], owner: str, repo_url: str) -> str:
 
 
 def base_version_summary(entries: list[dict]) -> str:
-    channel_order = ["stable", "testing", "unstable"]
+    channel_order = [channel["channel"] for channel in CHANNELS]
     channel_labels = {channel["channel"]: channel["label"] for channel in CHANNELS}
-    family_order = ["Deck", "GNOME", "KDE"]
+    family_order = FAMILY_ORDER
     grouped: dict[str, dict[str, set[str]]] = {}
 
     for entry in entries:
@@ -309,7 +300,7 @@ def channel_entries(entries: list[dict], channel: str, kind: str) -> list[dict]:
 
 
 def family_summary(entries: list[dict]) -> str:
-    family_order = ["Deck", "GNOME", "KDE"]
+    family_order = FAMILY_ORDER
     present = {entry["family"] for entry in entries}
     return ", ".join(family for family in family_order if family in present)
 
@@ -328,8 +319,6 @@ def render_notes(
     experimental_entries = [entry for entry in entries if entry["kind"] == "40cu"]
 
     lines: list[str] = [
-        SPONSORS.rstrip(),
-        "",
         f"# Bazzite BC-250 Patched Images {date_display}",
         "",
         "New Bazzite AMD BC-250 patched image batch published to GHCR.",
@@ -349,10 +338,6 @@ def render_notes(
 
     if experimental_entries:
         lines.append(f"- Published updated optional experimental `-40cu` images: {family_summary(experimental_entries)}.")
-
-    non_stable_channels = {entry["channel"] for entry in entries if entry["channel"] != "stable"}
-    if non_stable_channels:
-        lines.append("- Added separate Bazzite `testing`/`unstable` packages so users can test those channels without replacing stable `latest` packages.")
 
     lines.extend(
         [
@@ -437,7 +422,6 @@ def render_notes(
             "## Documentation",
             "",
             f"- Main README: {repo_url}",
-            f"- Bazzite channel/package guide: {repo_url}/blob/main/docs/update-channels.md",
         ]
     )
 
@@ -487,8 +471,8 @@ def render_notes(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--owner", required=True, help="GitHub/GHCR owner, for example 62fixolab.")
-    parser.add_argument("--repo", default="Latest-Bazzite-AMD-BC-250-Patched-Images")
+    parser.add_argument("--owner", required=True, help="GitHub/GHCR owner, for example coenraadhuman.")
+    parser.add_argument("--repo", default="latest-bazzite-amd-bc-250-patched-images")
     parser.add_argument("--date", help="Release date as YYYY.MM.DD, YYYY-MM-DD, or YYYYMMDD. Defaults to UTC today.")
     parser.add_argument("--commit", help="Commit SHA to show in release notes.")
     parser.add_argument("--run-url", help="Workflow run URL to show in release notes.")

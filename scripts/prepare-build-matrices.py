@@ -11,8 +11,11 @@ from pathlib import Path
 
 NORMAL_RECIPES = {
     "deck": ("bazzite-deck-patched.yml", "bazzite-bc250-patched-deck"),
+    "deck-gnome": ("bazzite-deck-gnome-patched.yml", "bazzite-bc250-patched-deck-gnome"),
     "gnome": ("bazzite-gnome-patched.yml", "bazzite-bc250-patched-gnome"),
     "kde": ("bazzite-kde-patched.yml", "bazzite-bc250-patched-kde"),
+    "dx": ("bazzite-dx-patched.yml", "bazzite-bc250-patched-dx"),
+    "dx-gnome": ("bazzite-dx-gnome-patched.yml", "bazzite-bc250-patched-dx-gnome"),
 }
 
 FORTYCU_RECIPES = {
@@ -101,6 +104,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--current", required=True, type=Path)
     parser.add_argument("--previous", type=Path)
     parser.add_argument("--force", action="store_true")
+    parser.add_argument(
+        "--with-40cu",
+        action="store_true",
+        help="Also emit the experimental 40CU matrix (off by default).",
+    )
     return parser.parse_args()
 
 
@@ -121,10 +129,11 @@ def main() -> int:
 
         variant = entry["variant"]
         normal_recipe, normal_package = NORMAL_RECIPES[variant]
-        fortycu_recipe, fortycu_package = FORTYCU_RECIPES[variant]
-
         normal.append(matrix_entry(entry, normal_recipe, normal_package))
-        fortycu.append(matrix_entry(entry, fortycu_recipe, fortycu_package))
+
+        if args.with_40cu and variant in FORTYCU_RECIPES:
+            fortycu_recipe, fortycu_package = FORTYCU_RECIPES[variant]
+            fortycu.append(matrix_entry(entry, fortycu_recipe, fortycu_package))
 
     normal_matrix = {"include": normal}
     fortycu_matrix = {"include": fortycu}

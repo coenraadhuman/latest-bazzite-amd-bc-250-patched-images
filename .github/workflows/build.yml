@@ -3,12 +3,19 @@ on:
   schedule:
     - cron: "40 8 * * *"
   push:
+    branches:
+      - main
     paths-ignore:
       - "**.md"
   workflow_dispatch:
     inputs:
       force_build:
         description: "Build packages even if Bazzite channel digests did not change"
+        required: false
+        type: boolean
+        default: false
+      with_40cu:
+        description: "Also build the experimental 40CU images"
         required: false
         type: boolean
         default: false
@@ -47,19 +54,19 @@ jobs:
             docker buildx imagetools inspect "$1" | awk '/Digest:/ {print $2; exit}'
           }
 
-          for channel in stable testing unstable; do
-            for variant in deck gnome kde; do
-              case "$variant" in
-                deck)
-                  image="ghcr.io/ublue-os/bazzite-deck"
-                  ;;
-                gnome)
-                  image="ghcr.io/ublue-os/bazzite-gnome"
-                  ;;
-                kde)
-                  image="ghcr.io/ublue-os/bazzite"
-                  ;;
-              esac
+          # Every current AMD/Intel (non-NVIDIA) Bazzite image. Only stable for now.
+          declare -A base_images=(
+            [kde]="ghcr.io/ublue-os/bazzite"
+            [gnome]="ghcr.io/ublue-os/bazzite-gnome"
+            [deck]="ghcr.io/ublue-os/bazzite-deck"
+            [deck-gnome]="ghcr.io/ublue-os/bazzite-deck-gnome"
+            [dx]="ghcr.io/ublue-os/bazzite-dx"
+            [dx-gnome]="ghcr.io/ublue-os/bazzite-dx-gnome"
+          )
+
+          for channel in stable; do
+            for variant in kde gnome deck deck-gnome dx dx-gnome; do
+              image="${base_images[$variant]}"
 
               ref="${image}:${channel}"
               echo "Resolving ${ref}"
@@ -102,6 +109,9 @@ jobs:
           if [[ "${FORCE_BUILD}" == "true" ]]; then
             force_args+=(--force)
           fi
+          if [[ "${WITH_40CU}" == "true" ]]; then
+            force_args+=(--with-40cu)
+          fi
 
           previous_file=".base-image-digests/digests.tsv"
           if [[ ! -f "$previous_file" && -f ".base-image-digests/digests.txt" ]]; then
@@ -114,6 +124,7 @@ jobs:
             "${force_args[@]}"
         env:
           FORCE_BUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.force_build == true }}
+          WITH_40CU: ${{ github.event_name == 'workflow_dispatch' && inputs.with_40cu == true }}
 
   bluebuild:
     name: Build Custom Image
