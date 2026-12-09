@@ -1,0 +1,122 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+action="${1:-status}"
+size="${2:-8G}"
+state_dir="/etc/bc250"
+disabled_file="${state_dir}/zswap-disabled"
+swap_dir="/var/swap"
+swap_file="${swap_dir}/swapfile"
+zram_conf="/etc/systemd/zram-generator.conf.d/99-bc250-zswap.conf"
+tmpfiles_conf="/etc/tmpfiles.d/bc250-zswap.conf"
+sysctl_conf="/etc/sysctl.d/99-bc250-zswap.conf"
+fstab_line="${swap_file} none swap defaults,nofail 0 0"
+
+show_status() {
+    if [[ -f "${disabled_file}" ]]; then
+        echo "bc250-zswap: disabled"
+    elif [[ -f "${tmpfiles_conf}" ]]; then
+        echo "bc250-zswap: enabled"
+    else
+        echo "bc250-zswap: enabled, not set up yet"
+    fi
+    echo
+    echo "Swap devices:"
+    swapon --show || true
+    echo
+    for parameter in enabled compressor max_pool_percent; do
+        echo "zswap ${parameter}: $(cat /sys/module/zswap/parameters/${parameter} 2>/dev/null || echo unknown)"
+    done
+    echo "vm.swappiness: $(sysctl -n vm.swappiness)"
+}
+
+has_room() {
+    local wanted available
+    wanted="$(numfmt --from=iec "${size}")"
+    available="$(df --output=avail -B1 "$(dirname "${swap_dir}")" | tail -n 1)"
+    (( available > wanted * 2 ))
+}
+
+set_up() {
+    if [[ "$(findmnt -no FSTYPE --target /var)" != "btrfs" ]]; then
+        echo "/var is not on Btrfs, so the swap file can't be created. Keeping ZRAM." >&2
+        return 1
+    fi
+    if [[ ! -f "${swap_file}" ]] && ! has_room; then
+        echo "Not enough free space for a ${size} swap file. Keeping ZRAM." >&2
+        return 1
+    fi
+    if ! btrfs subvolume show "${swap_dir}" >/dev/null 2>&1; then
+        btrfs subvolume create "${swap_dir}"
+    fi
+    if [[ ! -f "${swap_file}" ]]; then
+        rm -f "${swap_file}.new"
+        btrfs filesystem mkswapfile --size "${size}" "${swap_file}.new"
+        mv "${swap_file}.new" "${swap_file}"
+    fi
+    if command -v semanage >/dev/null 2>&1; then
+        semanage fcontext -a -t swapfile_t "${swap_dir}(/.*)?" 2>/dev/null || semanage fcontext -m -t swapfile_t "${swap_dir}(/.*)?"
+        restorecon -RF "${swap_dir}"
+    else
+        chcon -t swapfile_t "${swap_file}"
+    fi
+    if ! grep -qF "${swap_file}" /etc/fstab; then
+        echo "${fstab_line}" >> /etc/fstab
+    fi
+    mkdir -p "$(dirname "${zram_conf}")" "$(dirname "${tmpfiles_conf}")" "$(dirname "${sysctl_conf}")"
+    printf '[zram0]\nzram-size = 0\n' > "${zram_conf}"
+    printf 'w /sys/module/zswap/parameters/compressor - - - - lz4\nw /sys/module/zswap/parameters/max_pool_percent - - - - 25\nw /sys/module/zswap/parameters/enabled - - - - 1\n' > "${tmpfiles_conf}"
+    printf 'vm.swappiness = 120\n' > "${sysctl_conf}"
+    systemd-tmpfiles --create "${tmpfiles_conf}"
+    sysctl -q -p "${sysctl_conf}"
+    if ! swapon --show=NAME --noheadings | grep -qx "${swap_file}"; then
+        swapon "${swap_file}"
+    fi
+    if swapon --show=NAME --noheadings | grep -qx /dev/zram0; then
+        swapoff /dev/zram0 || true
+    fi
+    echo "zswap is on with a $(du -h --apparent-size "${swap_file}" | cut -f1) swap file. ZRAM is off."
+}
+
+tear_down() {
+    if swapon --show=NAME --noheadings | grep -qx "${swap_file}"; then
+        swapoff "${swap_file}"
+    fi
+    sed -i "\|^${swap_file} |d" /etc/fstab
+    rm -f "${zram_conf}" "${tmpfiles_conf}" "${sysctl_conf}"
+    echo 0 > /sys/module/zswap/parameters/enabled
+    if command -v semanage >/dev/null 2>&1; then
+        semanage fcontext -d "${swap_dir}(/.*)?" 2>/dev/null || true
+    fi
+    rm -f "${swap_file}" "${swap_file}.new"
+    if btrfs subvolume show "${swap_dir}" >/dev/null 2>&1; then
+        btrfs subvolume delete "${swap_dir}"
+    fi
+}
+
+case "${action}" in
+    boot)
+        if [[ -f "${disabled_file}" ]]; then
+            echo "bc250-zswap is turned off, skipping"
+            exit 0
+        fi
+        set_up || exit 0
+        ;;
+    enable)
+        rm -f "${disabled_file}"
+        set_up
+        ;;
+    disable)
+        tear_down
+        mkdir -p "${state_dir}"
+        touch "${disabled_file}"
+        echo "zswap and the swap file are removed, and stay off. Reboot to bring ZRAM back."
+        ;;
+    status)
+        show_status
+        ;;
+    *)
+        echo "Usage: bc250-zswap boot|enable|disable|status [SIZE]" >&2
+        exit 1
+        ;;
+esac

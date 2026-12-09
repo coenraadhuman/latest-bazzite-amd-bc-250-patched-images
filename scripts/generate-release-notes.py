@@ -332,7 +332,7 @@ def render_notes(
             "- `mitigations=off` kernel argument for more CPU performance.",
             "- `ttm.pages_limit=3014656` kernel argument, raising the dynamic VRAM ceiling to 11.5 GB.",
             "- Kernel arguments applied automatically on first boot; turn them off with `ujust bc250-kargs disable`.",
-            "- ZRAM capped at a quarter of the RAM, and an optional `ujust bc250-zswap` command for zswap with a swap file.",
+            "- zswap with an 8 GB swap file instead of ZRAM, set up on first boot; turn it off with `ujust bc250-zswap disable`.",
             "- Signed images for `ostree-image-signed` rebases.",
             "",
         ]

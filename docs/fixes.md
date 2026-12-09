@@ -164,51 +164,47 @@ systemctl reboot
 
 This doesn't fix every 512 MB crash. If the journal shows `Failed to pin framebuffer with error -12` followed by gamescope aborting, the game filled the small fixed VRAM carve that the screen's framebuffers need. A larger VRAM split avoids that. See [A second crash mechanism](https://elektricm.github.io/amd-bc250-docs/bios/vram/#a-second-crash-mechanism-the-kernel-parameter-does-not-fix) in the guide, and the [512 MB dynamic VRAM patch](to-look-into.md#512-mb-dynamic-vram-patch) still being evaluated.
 
-## Smaller ZRAM
+## zswap with a swap file
 
-The CPU and GPU share the same memory, and the GPU's dynamic VRAM comes out of it. Bazzite's ZRAM, swap compressed into RAM, can grow to half the RAM and then competes with the GPU, which the BC-250 guide links to hangs. The image caps ZRAM at a quarter of the RAM.
+The CPU and GPU share the same memory, and the GPU's dynamic VRAM comes out of it. Bazzite's ZRAM, swap compressed into RAM, can grow to half the RAM and then competes with the GPU, which the BC-250 guide links to hangs. Heavy loads, such as shader compilation that briefly needs more memory than the board has, make it worse.
 
-Check the ZRAM size, about 3.7 GB:
+The image replaces ZRAM with zswap and an 8 GB swap file on disk. zswap keeps a compressed cache in RAM, capped at 25%, and moves the least-used pages to the swap file when the cache is full. Memory pressure then ends in slower disk swapping instead of a hang. This is what the community toolkits set up.
 
-```bash
-swapon --show
-```
+`bc250-zswap-setup.service` sets it up at boot:
 
-To change it, add your own setting in `/etc`. Files there with a later name win:
+- it creates the swap file at `/var/swap/swapfile` on its own Btrfs subvolume and adds it to `/etc/fstab`;
+- it turns ZRAM off and zswap on, with lz4 compression and a 25% cap, through config files only, with no kernel arguments;
+- it sets `vm.swappiness` to 120. Bazzite's 180 suits ZRAM, but pushes too much to disk with a swap file.
 
-```bash
-sudo mkdir -p /etc/systemd/zram-generator.conf.d
-printf '[zram0]\nzram-size = ram / 2\n' | sudo tee /etc/systemd/zram-generator.conf.d/90-local.conf
-systemctl reboot
-```
+If `/var` isn't on Btrfs, or the drive has less than twice the swap file size free, it skips the setup and keeps ZRAM. It tries again at the next boot.
 
-## Optional: zswap with a swap file
-
-For heavy loads, such as shader compilation that briefly needs more memory than the board has, you can replace ZRAM with zswap and a swap file on disk. zswap keeps a compressed cache in RAM, capped at 25%, and moves the least-used pages to the swap file when the cache is full. Memory pressure then ends in slower disk swapping instead of a hang. This is what the community toolkits set up.
-
-It is not turned on by default, because it writes to your disk. Turn it on with a 16 GB swap file:
-
-```bash
-ujust bc250-zswap enable
-systemctl reboot
-```
-
-For another size, pass it as the second argument, for example `ujust bc250-zswap enable 32G`. The command:
-
-- creates the swap file at `/var/swap/swapfile` on its own Btrfs subvolume and adds it to `/etc/fstab`;
-- turns ZRAM off and zswap on, with lz4 compression and a 25% cap, through config files only, with no kernel arguments;
-- sets `vm.swappiness` to 120. Bazzite's 180 suits ZRAM, but pushes too much to disk with a swap file.
-
-Check it after the reboot. ZRAM should be gone, the swap file listed, and zswap enabled:
+Check it. The swap file should be listed, ZRAM gone and zswap enabled:
 
 ```bash
 ujust bc250-zswap status
 ```
 
-Undo it completely, then reboot to bring ZRAM back:
+For another size, turn it off and on again with the size as the second argument:
 
 ```bash
 ujust bc250-zswap disable
+ujust bc250-zswap enable 16G
+```
+
+### Turning it off
+
+This removes the swap file and the settings, and stays off. Reboot to bring ZRAM back:
+
+```bash
+ujust bc250-zswap disable
+systemctl reboot
+```
+
+With zswap off, ZRAM is capped at a quarter of the RAM, about 3.7 GB, instead of Bazzite's half. To change that, add your own setting in `/etc`. Files there with a later name win:
+
+```bash
+sudo mkdir -p /etc/systemd/zram-generator.conf.d
+printf '[zram0]\nzram-size = ram / 2\n' | sudo tee /etc/systemd/zram-generator.conf.d/90-local.conf
 systemctl reboot
 ```
 

@@ -14,7 +14,7 @@ What every image adds:
 - **CPU mitigations off** with `mitigations=off`, for more CPU performance.
 - **Higher VRAM ceiling** with `ttm.pages_limit`, so games no longer crash at about 8 GB of VRAM on the 512 MB split.
 - **Kernel arguments applied for you** on the first boot, which reboots once by itself. Turn them off with `ujust bc250-kargs disable`.
-- **Smaller ZRAM**, a quarter of the RAM, so swap doesn't compete with the GPU for shared memory. Optional zswap with a swap file through `ujust bc250-zswap`.
+- **zswap with an 8 GB swap file** instead of ZRAM, so swap doesn't compete with the GPU for shared memory and memory pressure doesn't hang the board. Turn it off with `ujust bc250-zswap disable`.
 
 Details, checks and how to change each fix: [Included fixes](docs/fixes.md).
 
