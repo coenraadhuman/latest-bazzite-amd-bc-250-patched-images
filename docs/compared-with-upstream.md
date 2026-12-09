@@ -1,0 +1,19 @@
+# Compared with the 62fixolab images
+
+This repository is forked from [62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Images](https://github.com/62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Images), which continues [vietsman](https://github.com/vietsman)'s BC-250 images.
+
+| Area | 62fixolab images | This repo |
+| --- | --- | --- |
+| Bazzite channels | `stable`, `testing`, `unstable` | `stable` only |
+| Variants | Deck, GNOME, KDE | Deck, Deck GNOME, KDE, GNOME, DX, DX GNOME |
+| GPU governor | `cyan-skillfish-governor-smu` | `cyan-skillfish-governor-smu` |
+| Experimental 40CU images | Yes | No |
+| Sensors and fan control | Manual setup, read-only `nct6683` | `nct6687` loaded by the image |
+| VRM power sensors | Not included | `bc250_vrm` driver, can be turned off with `ujust bc250-vrm disable` |
+| CPU ACPI fix | Not included | Built into the initramfs |
+| Sleep | Bazzite default (enabled) | Turned off |
+| IOMMU kernel argument | Not set | `amd_iommu=off` as a backup |
+| CPU mitigations | On | Off (`mitigations=off`) |
+| ZRAM | Bazzite default (half the RAM) | A quarter of the RAM, optional zswap with `ujust bc250-zswap` |
+| Governor COPR repo in the image | Left enabled | Removed after install |
+| Signing key | 62fixolab | This repo's [`cosign.pub`](../cosign.pub) |
