@@ -31,6 +31,7 @@ modules:
     kargs:
       - amd_iommu=off
       - mitigations=off
+      - ttm.pages_limit=3014656
 
   - type: script
     scripts:

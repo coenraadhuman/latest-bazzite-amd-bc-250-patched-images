@@ -126,6 +126,34 @@ systemctl reboot
 
 bootc only applies kernel-argument changes between images, so an update won't add it back unless the image changes it again.
 
+## Higher VRAM ceiling
+
+The BC-250 shares its 16 GB between the CPU and the GPU. The BIOS VRAM split only sets the minimum VRAM; the GPU borrows more from RAM as games need it. By default the kernel caps that at about 8.25 GB, so games set to use 8 GB or more of VRAM crash on the recommended 512 MB split.
+
+The image sets `ttm.pages_limit=3014656`, which raises the ceiling to 11.5 GB (3014656 pages of 4 KB), leaving about 4.5 GB for the system. It's the value the BC-250 guide uses in its Bazzite command; the guide calls it 12 GB, but by its own formula it's 11.5 GB. Unlike a large fixed split, the memory goes back to normal RAM when the game closes. See [Solving crashes with 512 MB VRAM split](https://elektricm.github.io/amd-bc250-docs/bios/vram/#solving-crashes-with-512mb-vram-split) in the BC-250 guide.
+
+Like the other kernel arguments, bootc applies it but a first install with `rpm-ostree rebase` doesn't. Check that it's active:
+
+```bash
+grep -o 'ttm.pages_limit=[0-9]*' /proc/cmdline
+```
+
+If that prints nothing, add it once and reboot:
+
+```bash
+rpm-ostree kargs --append-if-missing=ttm.pages_limit=3014656
+systemctl reboot
+```
+
+To use a different ceiling, replace the value. The formula is GB × 262144, so 10 GB is `2621440`:
+
+```bash
+rpm-ostree kargs --replace=ttm.pages_limit=2621440
+systemctl reboot
+```
+
+This doesn't fix every 512 MB crash. If the journal shows `Failed to pin framebuffer with error -12` followed by gamescope aborting, the game filled the small fixed VRAM carve that the screen's framebuffers need. A larger VRAM split avoids that. See [A second crash mechanism](https://elektricm.github.io/amd-bc250-docs/bios/vram/#a-second-crash-mechanism-the-kernel-parameter-does-not-fix) in the guide, and the [512 MB dynamic VRAM patch](to-look-into.md#512-mb-dynamic-vram-patch) still being evaluated.
+
 ## Smaller ZRAM
 
 The CPU and GPU share the same memory, and the GPU's dynamic VRAM comes out of it. Bazzite's ZRAM, swap compressed into RAM, can grow to half the RAM and then competes with the GPU, which the BC-250 guide links to hangs. The image caps ZRAM at a quarter of the RAM.

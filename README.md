@@ -12,6 +12,7 @@ What every image adds:
 - **Sleep turned off**, because the BC-250 often doesn't wake up from it.
 - **IOMMU off** with `amd_iommu=off` as a backup for the BIOS setting.
 - **CPU mitigations off** with `mitigations=off`, for more CPU performance.
+- **Higher VRAM ceiling** with `ttm.pages_limit`, so games no longer crash at about 8 GB of VRAM on the 512 MB split.
 - **Smaller ZRAM**, a quarter of the RAM, so swap doesn't compete with the GPU for shared memory. Optional zswap with a swap file through `ujust bc250-zswap`.
 
 Details, checks and how to change each fix: [Included fixes](docs/fixes.md).

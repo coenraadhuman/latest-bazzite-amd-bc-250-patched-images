@@ -30,7 +30,7 @@ These steps start from a clean install. The examples use the Deck image: replace
 6. **Add the kernel arguments.** `rpm-ostree rebase` doesn't apply the image's kernel arguments, so add them once:
 
    ```bash
-   rpm-ostree kargs --append-if-missing=amd_iommu=off --append-if-missing=mitigations=off
+   rpm-ostree kargs --append-if-missing=amd_iommu=off --append-if-missing=mitigations=off --append-if-missing=ttm.pages_limit=3014656
    systemctl reboot
    ```
 
@@ -69,7 +69,7 @@ ujust regenerate-grub
 
 Layered governor. The image already includes the governor. If `rpm-ostree status` lists `cyan-skillfish-governor-smu` or `oberon-governor` under `LayeredPackages`, remove it with `rpm-ostree uninstall`.
 
-After cleaning up, run the checks in [Included fixes](fixes.md). In particular, check that the `amd_iommu=off` and `mitigations=off` kernel arguments are active. See [IOMMU turned off](fixes.md#iommu-turned-off-backup) and [CPU mitigations turned off](fixes.md#cpu-mitigations-turned-off).
+After cleaning up, run the checks in [Included fixes](fixes.md). In particular, check that the image's kernel arguments are active. See [IOMMU turned off](fixes.md#iommu-turned-off-backup), [CPU mitigations turned off](fixes.md#cpu-mitigations-turned-off) and [Higher VRAM ceiling](fixes.md#higher-vram-ceiling). If you set `ttm.pages_limit` by hand before, keep only one value: `rpm-ostree kargs` doesn't replace an existing value for you.
 
 ## Updates
 
