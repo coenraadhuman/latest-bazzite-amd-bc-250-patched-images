@@ -323,9 +323,10 @@ def render_notes(
             "",
             "## Included in every image",
             "",
-            "- `cyan-skillfish-governor-smu`.",
-            "- GPU frequency scaling for AMD BC-250 boards.",
-            "- MangoHud/radeontop `655%` GPU usage telemetry fix.",
+            "- GPU frequency scaling with `cyan-skillfish-governor-smu`, including the MangoHud/radeontop `655%` GPU usage fix.",
+            "- Temperature sensors and fan control through the `nct6687` driver.",
+            "- CPU idle states and frequency scaling from the `e-tho/bc250-acpi-fix` ACPI tables.",
+            "- Sleep and suspend turned off, because resume from `s2idle` is unreliable on the BC-250.",
             "- Signed images for `ostree-image-signed` rebases.",
             "",
         ]
@@ -366,6 +367,8 @@ def render_notes(
             "## Documentation",
             "",
             f"- Main README: {repo_url}",
+            f"- Install, first unverified rebase, rollback: {repo_url}/blob/main/docs/install.md",
+            f"- Included fixes and how to check them: {repo_url}/blob/main/docs/fixes.md",
             "",
         ]
     )

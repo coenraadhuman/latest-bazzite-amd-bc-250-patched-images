@@ -1,23 +1,9 @@
 ---
 name: bazzite-bc250-patched-deck-gnome
-description: Bazzite Deck GNOME stable image for AMD BC-250 with cyan-skillfish-governor-smu included.
+description: Bazzite Deck GNOME stable image with AMD BC-250 fixes included.
 
 base-image: ghcr.io/ublue-os/bazzite-deck-gnome
 image-version: stable
 
 modules:
-  - type: dnf
-    repos:
-      cleanup: true
-      copr:
-        - filippor/bazzite
-    install:
-      packages:
-        - cyan-skillfish-governor-smu
-
-  - type: systemd
-    system:
-      enabled:
-        - cyan-skillfish-governor-smu.service
-
-  - type: signing
+  - from-file: bc250-common.yml

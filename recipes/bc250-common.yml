@@ -1,0 +1,32 @@
+---
+modules:
+  - type: dnf
+    repos:
+      cleanup: true
+      copr:
+        - filippor/bazzite
+    install:
+      packages:
+        - cyan-skillfish-governor-smu
+
+  - type: files
+    files:
+      - source: system
+        destination: /
+
+  - type: systemd
+    system:
+      enabled:
+        - cyan-skillfish-governor-smu.service
+      masked:
+        - sleep.target
+        - suspend.target
+        - hibernate.target
+        - hybrid-sleep.target
+        - suspend-then-hibernate.target
+
+  - type: script
+    scripts:
+      - regenerate-initramfs.sh
+
+  - type: signing

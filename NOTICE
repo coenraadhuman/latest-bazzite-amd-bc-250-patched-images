@@ -25,6 +25,13 @@ This project builds on and/or packages work from the following projects:
   License: MIT License
   Note: installed from COPR; not vendored as source in this repository.
 
+- bc250-acpi-fix
+  https://github.com/e-tho/bc250-acpi-fix
+  License: MIT License
+  Vendored paths:
+    files/system/usr/share/bc250-acpi-fix/ (SSDT-*.aml from release v1.1.1)
+    files/system/usr/share/licenses/bc250-acpi-fix/LICENSE
+
 - Latest-Bazzite-AMD-BC-250-Patched-Images (FixoLab), the project this
   repository is forked from
   https://github.com/62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Images
