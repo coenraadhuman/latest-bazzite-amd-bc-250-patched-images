@@ -7,7 +7,10 @@ These steps start from a clean install. The examples use the Deck image: replace
 > [!WARNING]
 > Bazzite documents that rebasing between desktop environments (KDE <-> GNOME) can cause issues and is unsupported. Pick the image that matches the desktop you install.
 
-1. **Prepare the board.** Flash the modified BIOS, set VRAM to 512 MB dynamic and turn IOMMU off. Make sure the board has enough cooling and a PSU with enough 12 V headroom. See the [AMD BC-250 Bazzite guide](https://elektricm.github.io/amd-bc250-docs/linux/bazzite/).
+> [!WARNING]
+> Turn Secure Boot off in the BIOS. The BC-250 doesn't support it, and the [AMD BC-250 guide](https://elektricm.github.io/amd-bc250-docs/troubleshooting/boot/#secure-boot) recommends keeping it disabled. The image's `bc250_vrm` sensor driver is built by this repository and isn't signed, so it won't load with Secure Boot on. Check it with `mokutil --sb-state`, which should print `SecureBoot disabled`.
+
+1. **Prepare the board.** Flash the modified BIOS, set VRAM to 512 MB dynamic, and turn IOMMU and Secure Boot off. Make sure the board has enough cooling and a PSU with enough 12 V headroom. See the [AMD BC-250 Bazzite guide](https://elektricm.github.io/amd-bc250-docs/linux/bazzite/).
 2. **Install stock Bazzite.** Download the ISO for the matching Bazzite base from [bazzite.gg](https://bazzite.gg/) and install it as usual ([Bazzite installation guide](https://docs.bazzite.gg/General/Installation_Guide/)). Use the same desktop as the image you picked.
 3. **Finish the first boot.** Complete the setup, then open a terminal. On a Deck image, switch to the desktop first (Steam menu → Power → Switch to Desktop) and open Konsole or Terminal.
 4. **Rebase to the patched image.** The first rebase is unverified, because the system doesn't have this repository's signing key yet. The image installs the key:

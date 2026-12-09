@@ -63,7 +63,7 @@ ujust bc250-vrm disable
 ujust bc250-vrm enable
 ```
 
-The driver is built by this repository, not signed by Universal Blue, so it only loads with Secure Boot turned off. The BC-250 guide already recommends that.
+The driver is built by this repository, not signed by Universal Blue, so it only loads with Secure Boot turned off. The [BC-250 guide](https://elektricm.github.io/amd-bc250-docs/troubleshooting/boot/#secure-boot) already recommends that.
 
 ## CPU power management (ACPI fix)
 
