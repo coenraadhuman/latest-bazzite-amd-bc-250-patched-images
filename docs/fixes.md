@@ -4,11 +4,13 @@ Every image adds the same BC-250 fixes on top of Bazzite `stable`. Each section 
 
 Fixes are evaluated one at a time against the [AMD BC-250 guide](https://elektricm.github.io/amd-bc250-docs/) and the community setup toolkits before they are added.
 
-## Check the image
+## Check everything at once
 
 ```bash
-rpm-ostree status
+ujust bc250-check
 ```
+
+It checks every fix below and prints one line each: `OK`, `OFF` for a fix you turned off with its `ujust` command, `WARN`, or `FAIL`. It also checks that you're on the signed BC-250 image and that Secure Boot is off. The sections below explain each fix and how to check it by hand.
 
 ## GPU frequency scaling
 

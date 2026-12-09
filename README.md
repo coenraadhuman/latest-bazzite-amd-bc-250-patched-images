@@ -19,7 +19,7 @@ What every image adds:
 - **RADV unified memory heap** for every game, which helps games that crash with out-of-memory errors. Turn it off with `ujust bc250-unified-heap disable`.
 - **zswap with an 8 GB swap file** instead of ZRAM, so swap doesn't compete with the GPU for shared memory and memory pressure doesn't hang the board. Turn it off with `ujust bc250-zswap disable`.
 
-Details, checks and how to change each fix: [Included fixes](docs/fixes.md).
+Check them all with `ujust bc250-check`. Details and how to change each fix: [Included fixes](docs/fixes.md).
 
 > [!NOTE]
 > None of this would be possible without the work of others. This repository simply bundles it together to make the BC-250 potato friendly 🥔 See [References and credits](docs/references.md).

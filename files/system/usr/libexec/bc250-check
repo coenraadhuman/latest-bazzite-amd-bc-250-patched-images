@@ -1,0 +1,173 @@
+#!/usr/bin/bash
+set -uo pipefail
+
+failures=0
+
+ok() { printf '  OK    %s\n' "$1"; }
+off() { printf '  OFF   %s (turned off: %s)\n' "$1" "$2"; }
+warn() { printf '  WARN  %s\n' "$1"; }
+fail() { printf '  FAIL  %s\n' "$1"; failures=$((failures + 1)); }
+
+module_loaded() { [[ -d "/sys/module/$1" ]]; }
+
+check_image() {
+    local origin
+    origin="$(rpm-ostree status --booted --json 2>/dev/null | python3 -c 'import sys,json;print(json.load(sys.stdin)["deployments"][0].get("container-image-reference",""))' 2>/dev/null)"
+    if [[ "${origin}" != *bazzite-bc250-patched* ]]; then
+        fail "Image: not a BC-250 image (${origin:-unknown})"
+    elif [[ "${origin}" == ostree-image-signed:* ]]; then
+        ok "Image: ${origin#*://}, signature-verified"
+    else
+        warn "Image: ${origin##*:docker://} is not signature-verified yet. Do the signed rebase from the install steps."
+    fi
+}
+
+check_secure_boot() {
+    if mokutil --sb-state 2>/dev/null | grep -q 'SecureBoot enabled'; then
+        fail "Secure Boot: on. Turn it off in the BIOS, the VRM driver and VRAM split need it off."
+    else
+        ok "Secure Boot: off"
+    fi
+}
+
+check_governor() {
+    local unit="cyan-skillfish-governor-smu.service"
+    if [[ "$(systemctl is-enabled "${unit}" 2>/dev/null)" == "masked" ]]; then
+        off "GPU governor" "ujust bc250-governor disable"
+    elif systemctl is-active --quiet "${unit}"; then
+        ok "GPU governor: running"
+    else
+        fail "GPU governor: not running. See: systemctl status ${unit}"
+    fi
+}
+
+check_sensors() {
+    if module_loaded nct6683; then
+        fail "Fan sensors: the old nct6683 driver is loaded. See 'Coming from manual fixes' in the install docs."
+    elif module_loaded nct6687; then
+        ok "Fan sensors: nct6687 loaded"
+    else
+        fail "Fan sensors: nct6687 not loaded"
+    fi
+    if [[ -f /etc/modprobe.d/bc250-vrm.conf ]]; then
+        off "VRM sensors" "ujust bc250-vrm disable"
+    elif module_loaded bc250_vrm; then
+        ok "VRM sensors: bc250_vrm loaded"
+    else
+        fail "VRM sensors: bc250_vrm not loaded"
+    fi
+}
+
+check_cpu() {
+    local driver states
+    driver="$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver 2>/dev/null)"
+    states="$(ls -d /sys/devices/system/cpu/cpu0/cpuidle/state* 2>/dev/null | wc -l)"
+    if [[ -n "${driver}" ]] && (( states > 1 )); then
+        ok "CPU power management: ${driver} frequency scaling, ${states} idle states"
+    else
+        fail "CPU power management: frequency scaling or idle states missing, the ACPI tables may not have loaded"
+    fi
+}
+
+check_kargs() {
+    local karg
+    if [[ -f /etc/bc250/kargs-disabled ]]; then
+        off "Kernel arguments" "ujust bc250-kargs disable"
+        return
+    fi
+    read -r -a cmdline < /proc/cmdline
+    while read -r karg; do
+        if [[ " ${cmdline[*]} " == *" ${karg} "* ]]; then
+            ok "Kernel argument: ${karg}"
+        elif [[ " ${cmdline[*]} " == *" ${karg%%=*}="* ]]; then
+            ok "Kernel argument: ${karg%%=*} set to your own value"
+        else
+            fail "Kernel argument: ${karg} not active"
+        fi
+    done < <(grep -h '^kargs' /usr/lib/bootc/kargs.d/bluebuild-kargs*.toml 2>/dev/null | grep -o '"[^"]*"' | tr -d '"')
+}
+
+check_vram() {
+    local file mb=""
+    for file in /sys/class/drm/card*/device/mem_info_vram_total; do
+        [[ -r "${file}" ]] && mb=$(( $(cat "${file}") / 1024 / 1024 )) && break
+    done
+    if [[ -z "${mb}" ]]; then
+        fail "VRAM split: unknown, the GPU driver isn't loaded"
+    elif (( mb <= 512 )); then
+        ok "VRAM split: ${mb} MB"
+    else
+        warn "VRAM split: ${mb} MB, 512 MB is recommended. Change it with ujust bc250-vram"
+    fi
+}
+
+check_heap() {
+    if [[ -f /etc/drirc ]] && grep -q 'radv_enable_unified_heap_on_apu" value="false"' /etc/drirc; then
+        off "RADV unified heap" "ujust bc250-unified-heap disable"
+    elif [[ -f /usr/share/drirc.d/90-bc250.conf ]]; then
+        ok "RADV unified heap: on"
+    else
+        fail "RADV unified heap: config missing"
+    fi
+}
+
+check_swap() {
+    if [[ -f /etc/bc250/zswap-disabled ]]; then
+        off "zswap" "ujust bc250-zswap disable"
+        return
+    fi
+    local zswap
+    zswap="$(cat /sys/module/zswap/parameters/enabled 2>/dev/null)"
+    if swapon --show=NAME --noheadings | grep -qx /var/swap/swapfile && [[ "${zswap}" == "Y" ]]; then
+        if swapon --show=NAME --noheadings | grep -q zram; then
+            warn "zswap: on, but ZRAM is still active until the next reboot"
+        else
+            ok "zswap: on with $(du -h --apparent-size /var/swap/swapfile | cut -f1) swap file"
+        fi
+    else
+        fail "zswap: not set up. See: journalctl -b -u bc250-zswap-setup"
+    fi
+}
+
+check_watchdog() {
+    local timeout
+    timeout="$(systemctl show -p RuntimeWatchdogUSec --value 2>/dev/null)"
+    if [[ -f /etc/systemd/system.conf.d/bc250-watchdog.conf ]]; then
+        off "Hardware watchdog" "ujust bc250-watchdog disable"
+    elif [[ "$(cat /proc/cmdline)" =~ (nowatchdog|modprobe\.blacklist=sp5100_tco) ]]; then
+        off "Hardware watchdog" "ujust configure-watchdog disable"
+    elif [[ "${timeout}" != "0" && -e /dev/watchdog0 ]]; then
+        ok "Hardware watchdog: armed, ${timeout}"
+    else
+        fail "Hardware watchdog: not armed (timeout ${timeout}, device $([[ -e /dev/watchdog0 ]] && echo present || echo missing))"
+    fi
+}
+
+check_sleep() {
+    if [[ -f /etc/systemd/sleep.conf.d/bc250-no-sleep.conf ]]; then
+        off "No-sleep" "ujust bc250-no-sleep disable"
+    elif [[ "$(systemctl is-enabled suspend.target 2>/dev/null)" == "masked" ]]; then
+        ok "Sleep: blocked"
+    else
+        fail "Sleep: not blocked"
+    fi
+}
+
+echo "BC-250 checks"
+check_image
+check_secure_boot
+check_governor
+check_sensors
+check_cpu
+check_kargs
+check_vram
+check_heap
+check_swap
+check_watchdog
+check_sleep
+echo
+if (( failures > 0 )); then
+    echo "${failures} check(s) failed. Details for each fix: https://github.com/coenraadhuman/latest-bazzite-amd-bc-250-patched-images/blob/main/docs/fixes.md"
+    exit 1
+fi
+echo "All checks passed."

@@ -32,7 +32,7 @@ These steps start from a clean install. The examples use the Deck GNOME image: r
    systemctl reboot
    ```
 
-6. **Check the fixes.** `rpm-ostree status` should show the signed image, and `ujust bc250-kargs status` should list every kernel argument as active. The checks for each fix are in [Included fixes](fixes.md).
+6. **Check the fixes.** Run `ujust bc250-check`. Every line should say `OK`. If one doesn't, its fix is explained in [Included fixes](fixes.md).
 
 If the rebase fails with a 404, see [Old COPR causes 404 during rebase](troubleshooting.md#old-copr-causes-404-during-rebase).
 
@@ -67,7 +67,7 @@ ujust regenerate-grub
 
 Layered governor. The image already includes the governor. If `rpm-ostree status` lists `cyan-skillfish-governor-smu` or `oberon-governor` under `LayeredPackages`, remove it with `rpm-ostree uninstall`.
 
-After cleaning up, run the checks in [Included fixes](fixes.md). In particular, check that the image's kernel arguments are active with `ujust bc250-kargs status`. If you set `ttm.pages_limit` or `mitigations` by hand before, the image keeps your value instead of adding its own. See [Kernel arguments applied on first boot](fixes.md#kernel-arguments-applied-on-first-boot).
+After cleaning up, run `ujust bc250-check`. If you set `ttm.pages_limit` or `mitigations` by hand before, the image keeps your value instead of adding its own. See [Kernel arguments applied on first boot](fixes.md#kernel-arguments-applied-on-first-boot).
 
 ## Updates
 

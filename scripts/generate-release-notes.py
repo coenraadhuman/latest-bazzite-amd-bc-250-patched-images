@@ -315,7 +315,7 @@ def render_notes(
             "",
             "## Included in every image",
             "",
-            "Every fix is on by default. Fixes with a `ujust` command can be turned off with it.",
+            "Every fix is on by default. Fixes with a `ujust` command can be turned off with it. Check them all with `ujust bc250-check`.",
             "",
             "- GPU frequency scaling with `cyan-skillfish-governor-smu`, including the MangoHud/radeontop `655%` GPU usage fix (`ujust bc250-governor`).",
             "- Temperature sensors and fan control through the `nct6687` driver.",
