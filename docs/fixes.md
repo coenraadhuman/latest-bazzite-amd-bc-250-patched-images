@@ -150,6 +150,35 @@ rpm-ostree kargs --delete-if-present=mitigations=off
 systemctl reboot
 ```
 
+## VRAM split set on first boot
+
+The BC-250's 16 GB is split between RAM and a fixed minimum of VRAM. The stock BIOS reserves 8 GB as VRAM, which normal programs can never use. The [BC-250 guide recommends a 512 MB split](https://elektricm.github.io/amd-bc250-docs/bios/vram/): the GPU still borrows more memory as games need it, up to the [higher VRAM ceiling](#higher-vram-ceiling), and gives it back when they close.
+
+On its first boot, the image sets the split to 512 MB with [bc250_memcfg](https://github.com/fanoush/bc250_memcfg), which works with the stock P3.00 and P5.00 BIOS, so no BIOS flash is needed for this. The split is stored in CMOS and takes effect after the reboot that the first boot does anyway. This happens once. After that, the image never changes the split by itself.
+
+The first boot leaves the split alone if:
+
+- it's already 512 MB or smaller;
+- the memory settings in CMOS don't look valid, so writing them could stop the board from booting.
+
+If Secure Boot is on, the split can't be changed, and it's tried again on the next boot.
+
+Check the split. "Active" is the current one, "after the next boot" what's stored in CMOS:
+
+```bash
+ujust bc250-vram status
+```
+
+Set another split, in MB, and reboot. `recommended` sets 512 MB. The BC-250 doesn't boot with a 2048 MB split, so that one is refused:
+
+```bash
+ujust bc250-vram 8192
+ujust bc250-vram recommended
+systemctl reboot
+```
+
+The split is lost when CMOS is cleared, for example after a BIOS flash or when the battery is removed. Set it again with `ujust bc250-vram recommended`.
+
 ## Higher VRAM ceiling
 
 The BC-250 shares its 16 GB between the CPU and the GPU. The BIOS VRAM split only sets the minimum VRAM; the GPU borrows more from RAM as games need it. By default the kernel caps that at about 8.25 GB, so games set to use 8 GB or more of VRAM crash on the recommended 512 MB split.

@@ -1,0 +1,129 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+memcfg="/usr/libexec/bc250-memcfg"
+state_dir="/etc/bc250"
+initial_file="${state_dir}/vram-initial-done"
+recommended_mb=512
+
+is_bc250() {
+    [[ "$(cat /sys/class/dmi/id/board_name 2>/dev/null)" == *"AMD BC-250"* ]]
+}
+
+active_mb() {
+    local file
+    for file in /sys/class/drm/card*/device/mem_info_vram_total; do
+        if [[ -r "${file}" ]]; then
+            echo $(( $(cat "${file}") / 1024 / 1024 ))
+            return 0
+        fi
+    done
+    return 1
+}
+
+read_block() {
+    dump="$("${memcfg}")"
+    signature="$(sed -n 's/^Signature *: .*(\(.*\))$/\1/p' <<< "${dump}")"
+    clock="$(sed -n 's/^ClockSpeed=0*\([0-9]\+\)$/\1/p' <<< "${dump}")"
+    tcl="$(sed -n 's/^tCL=0*\([0-9]\+\)$/\1/p' <<< "${dump}")"
+    stored_mb="$(sed -n 's/^UMA_SIZE=0*\([0-9]\+\)$/\1/p' <<< "${dump}")"
+}
+
+block_is_valid() {
+    [[ "${signature}" == "ABL_SIGNATURE" || "${signature}" == "LINUX_TOOL_SIGNATURE" ]] &&
+        (( ${clock:-0} >= 450 && ${clock:-0} <= 1750 && ${tcl:-0} > 0 ))
+}
+
+lockdown_on() {
+    grep -q '\[\(integrity\|confidentiality\)\]' /sys/kernel/security/lockdown 2>/dev/null
+}
+
+check_access() {
+    if ! is_bc250; then
+        echo "This isn't an AMD BC-250, so the VRAM split can't be changed here." >&2
+        return 1
+    fi
+    if lockdown_on; then
+        echo "Kernel lockdown is on, usually because Secure Boot is on. Turn Secure Boot off to change the VRAM split." >&2
+        return 1
+    fi
+    read_block
+    if ! block_is_valid; then
+        echo "The memory settings in CMOS don't look valid (signature: ${signature:-none}). Not changing them." >&2
+        return 1
+    fi
+}
+
+write_split() {
+    local mb="$1"
+    "${memcfg}" UMA_SIZE "${mb}"
+    read_block
+    if [[ "${stored_mb}" != "${mb}" ]]; then
+        echo "The VRAM split reads back as ${stored_mb:-unknown} MB instead of ${mb} MB." >&2
+        return 1
+    fi
+}
+
+show_status() {
+    echo "Active VRAM split: $(active_mb || echo unknown) MB"
+    if is_bc250 && read_block 2>/dev/null; then
+        echo "VRAM split after the next boot: ${stored_mb:-unknown} MB"
+    fi
+    if [[ -f "${initial_file}" ]]; then
+        echo "Initial setup: done"
+    else
+        echo "Initial setup: pending"
+    fi
+}
+
+set_split() {
+    local mb="$1"
+    if [[ ! "${mb}" =~ ^[0-9]+$ ]] || (( mb < 256 || mb > 12288 )); then
+        echo "Give the VRAM split in MB, from 256 to 12288. ${recommended_mb} is recommended." >&2
+        exit 1
+    fi
+    mb=$(( mb / 16 * 16 ))
+    if (( mb == 2048 )); then
+        echo "The BC-250 doesn't boot with a 2048 MB split. Pick another size." >&2
+        exit 1
+    fi
+    check_access || exit 1
+    write_split "${mb}"
+    mkdir -p "${state_dir}"
+    touch "${initial_file}"
+    echo "The VRAM split is set to ${mb} MB. Reboot to apply it: systemctl reboot"
+}
+
+initial_setup() {
+    if [[ -f "${initial_file}" ]]; then
+        exit 3
+    fi
+    if ! is_bc250; then
+        exit 3
+    fi
+    local current
+    if ! current="$(active_mb)"; then
+        echo "The GPU driver isn't loaded yet, trying the VRAM split again next boot."
+        exit 3
+    fi
+    if lockdown_on; then
+        echo "Kernel lockdown is on, usually because Secure Boot is on. Trying the VRAM split again next boot."
+        exit 3
+    fi
+    mkdir -p "${state_dir}"
+    touch "${initial_file}"
+    if (( current <= recommended_mb )); then
+        echo "The VRAM split is already ${current} MB."
+        exit 3
+    fi
+    check_access || exit 3
+    write_split "${recommended_mb}" || exit 3
+    echo "The VRAM split is set to ${recommended_mb} MB, was ${current} MB."
+}
+
+case "${1:-status}" in
+    status) show_status ;;
+    initial) initial_setup ;;
+    recommended) set_split "${recommended_mb}" ;;
+    *) set_split "$1" ;;
+esac

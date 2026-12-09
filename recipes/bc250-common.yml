@@ -39,6 +39,7 @@ modules:
   - type: script
     scripts:
       - build-bc250-vrm.sh
+      - build-bc250-memcfg.sh
       - regenerate-initramfs.sh
 
   - type: signing

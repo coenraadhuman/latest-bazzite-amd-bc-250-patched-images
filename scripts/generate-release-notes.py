@@ -322,6 +322,7 @@ def render_notes(
             "- CPU and GPU power, current and VRM temperature sensors through the `bc250_vrm` driver (`ujust bc250-vrm`).",
             "- CPU idle states and frequency scaling from the `e-tho/bc250-acpi-fix` ACPI tables.",
             "- Sleep and suspend turned off, because the BC-250 often doesn't wake up from it (`ujust bc250-no-sleep`).",
+            "- VRAM split set to the recommended 512 MB once on first boot, without a BIOS flash (`ujust bc250-vram`).",
             "- Kernel arguments, applied automatically on first boot (`ujust bc250-kargs`):",
             "  - `amd_iommu=off` as a backup for the BIOS IOMMU setting;",
             "  - `mitigations=off` for more CPU performance;",

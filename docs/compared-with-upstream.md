@@ -15,6 +15,7 @@ This repository is forked from [62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Imag
 | Sleep | Bazzite default (enabled) | Turned off |
 | IOMMU kernel argument | Not set | `amd_iommu=off` as a backup |
 | CPU mitigations | On | Off (`mitigations=off`) |
+| VRAM split | Set in a modified BIOS | 512 MB set on first boot, no BIOS flash needed (`ujust bc250-vram`) |
 | Maximum dynamic VRAM | Kernel default (about 8.25 GB) | 11.5 GB (`ttm.pages_limit=3014656`) |
 | Kernel arguments on install | Not applicable | Applied on first boot, `ujust bc250-kargs` to turn off |
 | RADV unified memory heap | Mesa default (off) | On for every game |

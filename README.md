@@ -12,6 +12,7 @@ What every image adds:
 - **Sleep turned off**, because the BC-250 often doesn't wake up from it. Allow it again with `ujust bc250-no-sleep disable`.
 - **IOMMU off** with `amd_iommu=off` as a backup for the BIOS setting.
 - **CPU mitigations off** with `mitigations=off`, for more CPU performance.
+- **VRAM split set to the recommended 512 MB** on the first boot, without flashing the BIOS. Change it with `ujust bc250-vram`.
 - **Higher VRAM ceiling** with `ttm.pages_limit`, so games no longer crash at about 8 GB of VRAM on the 512 MB split.
 - **Hardware watchdog** that reboots the board after 60 seconds if it locks up. Turn it off with `ujust bc250-watchdog disable`.
 - **Kernel arguments applied for you** on the first boot, which reboots once by itself. Turn them off with `ujust bc250-kargs disable`.
@@ -48,7 +49,7 @@ rpm-ostree rebase ostree-unverified-registry:ghcr.io/coenraadhuman/bazzite-bc250
 systemctl reboot
 ```
 
-The first boot adds the image's kernel arguments and reboots once by itself. After that, switch to signature-verified updates:
+The first boot sets the VRAM split, adds the image's kernel arguments and reboots once by itself. After that, switch to signature-verified updates:
 
 ```bash
 rpm-ostree rebase ostree-image-signed:docker://ghcr.io/coenraadhuman/bazzite-bc250-patched-deck-gnome:latest
