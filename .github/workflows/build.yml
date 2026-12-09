@@ -128,6 +128,7 @@ jobs:
 
   bluebuild:
     name: Build Custom Image
+    environment: build
     needs: base-digests
     if: needs.base-digests.outputs.normal-count != '0' && github.ref_name != '40cu'
     runs-on: ubuntu-latest
@@ -206,6 +207,7 @@ jobs:
 
   bluebuild_40cu:
     name: Build Custom 40CU Image
+    environment: build
     needs: base-digests
     if: needs.base-digests.outputs.fortycu-count != '0' && (github.ref_name == github.event.repository.default_branch || github.ref_name == '40cu')
     runs-on: ubuntu-latest
