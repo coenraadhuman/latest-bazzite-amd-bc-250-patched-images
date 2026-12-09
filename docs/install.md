@@ -64,7 +64,7 @@ ujust regenerate-grub
 
 Layered governor. The image already includes the governor. If `rpm-ostree status` lists `cyan-skillfish-governor-smu` or `oberon-governor` under `LayeredPackages`, remove it with `rpm-ostree uninstall`.
 
-After cleaning up, run the checks in [Included fixes](fixes.md).
+After cleaning up, run the checks in [Included fixes](fixes.md). In particular, check that the `amd_iommu=off` kernel argument is active: a first install with `rpm-ostree rebase` doesn't apply it. See [IOMMU turned off](fixes.md#iommu-turned-off-backup).
 
 ## Updates
 

@@ -32,6 +32,13 @@ This project builds on and/or packages work from the following projects:
     files/system/usr/share/bc250-acpi-fix/ (SSDT-*.aml from release v1.1.1)
     files/system/usr/share/licenses/bc250-acpi-fix/LICENSE
 
+- bc250-vrm-dkms
+  https://github.com/Hexxeh/bc250-vrm-dkms
+  License: GPL-2.0
+  Note: downloaded at a pinned commit and compiled during the image build;
+  not vendored as source in this repository. The license is installed at
+  /usr/share/licenses/bc250-vrm/LICENSE in the image.
+
 - Latest-Bazzite-AMD-BC-250-Patched-Images (FixoLab), the project this
   repository is forked from
   https://github.com/62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Images

@@ -325,8 +325,11 @@ def render_notes(
             "",
             "- GPU frequency scaling with `cyan-skillfish-governor-smu`, including the MangoHud/radeontop `655%` GPU usage fix.",
             "- Temperature sensors and fan control through the `nct6687` driver.",
+            "- CPU and GPU power, current and VRM temperature sensors through the `bc250_vrm` driver.",
             "- CPU idle states and frequency scaling from the `e-tho/bc250-acpi-fix` ACPI tables.",
             "- Sleep and suspend turned off, because resume from `s2idle` is unreliable on the BC-250.",
+            "- `amd_iommu=off` kernel argument as a backup for the BIOS IOMMU setting.",
+            "- ZRAM capped at a quarter of the RAM, and an optional `ujust bc250-zswap` command for zswap with a swap file.",
             "- Signed images for `ostree-image-signed` rebases.",
             "",
         ]

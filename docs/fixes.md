@@ -46,6 +46,25 @@ For fan curves, install CoolerControl:
 ujust install-coolercontrol
 ```
 
+## VRM sensors
+
+The image includes the [`bc250_vrm`](https://github.com/Hexxeh/bc250-vrm-dkms) driver, built for the image's kernel, and it loads automatically on a BC-250. It reads the board's power controller and adds the 12 V input voltage, CPU and GPU voltage, current and power, and the CPU and GPU VRM temperatures to `sensors`, CoolerControl and MangoHud. That helps when chasing crashes, reboots or PSU limits.
+
+It adds to `nct6687` rather than replacing it: `nct6687` keeps the fans, and the two drivers use separate ports on the chip. Check it:
+
+```bash
+ujust bc250-vrm status
+```
+
+If it causes problems on your board, turn it off, and back on later:
+
+```bash
+ujust bc250-vrm disable
+ujust bc250-vrm enable
+```
+
+The driver is built by this repository, not signed by Universal Blue, so it only loads with Secure Boot turned off. The BC-250 guide already recommends that.
+
 ## CPU power management (ACPI fix)
 
 The stock firmware's CPU idle table never loads, and it doesn't publish CPU frequency steps at all. The image builds the ACPI tables from [`e-tho/bc250-acpi-fix`](https://github.com/e-tho/bc250-acpi-fix) v1.1.1 into its initramfs. They add the idle states POLL, C1 and C2, and eight frequency steps from 800 MHz to 3.2 GHz, which lowers idle power and heat. GRUB and `/boot` are not changed.
@@ -59,6 +78,71 @@ cat /sys/devices/system/cpu/cpu0/cpuidle/state*/name
 ```
 
 If tables fail to load as duplicates, an older manual ACPI fix or the BIOS is loading them too. See [Coming from manual fixes](install.md#coming-from-manual-fixes).
+
+## IOMMU turned off (backup)
+
+IOMMU on the BC-250 causes crashes and boot hangs, and it should be disabled in the BIOS. As a backup in case the BIOS setting is missed or lost after a CMOS clear, the image also sets the `amd_iommu=off` kernel argument.
+
+The image ships this argument as a bootc kernel-argument file. bootc applies it when you install or update with `bootc`, which Bazzite's updater uses on systems without layered packages. A first install with `rpm-ostree rebase` doesn't apply it, so check that it's active:
+
+```bash
+grep -o amd_iommu=off /proc/cmdline
+```
+
+If that prints nothing, add it once and reboot:
+
+```bash
+rpm-ostree kargs --append-if-missing=amd_iommu=off
+systemctl reboot
+```
+
+## Smaller ZRAM
+
+The CPU and GPU share the same memory, and the GPU's dynamic VRAM comes out of it. Bazzite's ZRAM, swap compressed into RAM, can grow to half the RAM and then competes with the GPU, which the BC-250 guide links to hangs. The image caps ZRAM at a quarter of the RAM.
+
+Check the ZRAM size, about 3.7 GB:
+
+```bash
+swapon --show
+```
+
+To change it, add your own setting in `/etc`. Files there with a later name win:
+
+```bash
+sudo mkdir -p /etc/systemd/zram-generator.conf.d
+printf '[zram0]\nzram-size = ram / 2\n' | sudo tee /etc/systemd/zram-generator.conf.d/90-local.conf
+systemctl reboot
+```
+
+## Optional: zswap with a swap file
+
+For heavy loads, such as shader compilation that briefly needs more memory than the board has, you can replace ZRAM with zswap and a swap file on disk. zswap keeps a compressed cache in RAM, capped at 25%, and moves the least-used pages to the swap file when the cache is full. Memory pressure then ends in slower disk swapping instead of a hang. This is what the community toolkits set up.
+
+It is not turned on by default, because it writes to your disk. Turn it on with a 16 GB swap file:
+
+```bash
+ujust bc250-zswap enable
+systemctl reboot
+```
+
+For another size, pass it as the second argument, for example `ujust bc250-zswap enable 32G`. The command:
+
+- creates the swap file at `/var/swap/swapfile` on its own Btrfs subvolume and adds it to `/etc/fstab`;
+- turns ZRAM off and zswap on, with lz4 compression and a 25% cap, through config files only, with no kernel arguments;
+- sets `vm.swappiness` to 120. Bazzite's 180 suits ZRAM, but pushes too much to disk with a swap file.
+
+Check it after the reboot. ZRAM should be gone, the swap file listed, and zswap enabled:
+
+```bash
+ujust bc250-zswap status
+```
+
+Undo it completely, then reboot to bring ZRAM back:
+
+```bash
+ujust bc250-zswap disable
+systemctl reboot
+```
 
 ## Sleep and suspend turned off
 

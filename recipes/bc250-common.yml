@@ -14,6 +14,8 @@ modules:
       - source: system
         destination: /
 
+  - type: justfiles
+
   - type: systemd
     system:
       enabled:
@@ -25,8 +27,13 @@ modules:
         - hybrid-sleep.target
         - suspend-then-hibernate.target
 
+  - type: kargs
+    kargs:
+      - amd_iommu=off
+
   - type: script
     scripts:
+      - build-bc250-vrm.sh
       - regenerate-initramfs.sh
 
   - type: signing
