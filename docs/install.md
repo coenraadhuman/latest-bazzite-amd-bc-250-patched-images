@@ -2,7 +2,7 @@
 
 ## Install from scratch
 
-These steps start from a clean install. The examples use the Deck image: replace `deck` with your variant from the [image table](../README.md#which-image-should-i-use).
+These steps start from a clean install. The examples use the Deck GNOME image: replace `deck-gnome` with your variant from the [image table](../README.md#which-image-should-i-use).
 
 > [!WARNING]
 > Bazzite documents that rebasing between desktop environments (KDE <-> GNOME) can cause issues and is unsupported. Pick the image that matches the desktop you install.
@@ -15,29 +15,24 @@ These steps start from a clean install. The examples use the Deck image: replace
 
 1. **Prepare the board.** Flash the modified BIOS, set VRAM to 512 MB dynamic, and turn IOMMU and Secure Boot off. Make sure the board has enough cooling and a PSU with enough 12 V headroom. See the [AMD BC-250 Bazzite guide](https://elektricm.github.io/amd-bc250-docs/linux/bazzite/).
 2. **Install stock Bazzite.** Download the ISO for the matching Bazzite base (GNOME recommended) from [bazzite.gg](https://bazzite.gg/) and install it as usual ([Bazzite installation guide](https://docs.bazzite.gg/General/Installation_Guide/)). Use the same desktop as the image you picked.
-3. **Finish the first boot.** Complete the setup, then open a terminal. On a Deck image, switch to the desktop first (Steam menu → Power → Switch to Desktop) and open Konsole or Terminal.
+3. **Finish the first boot.** Complete the setup, then open a terminal. On a Deck image, switch to the desktop first (Steam menu → Power → Switch to Desktop) and open a terminal (Ptyxis on GNOME, Konsole on KDE).
 4. **Rebase to the patched image.** The first rebase is unverified, because the system doesn't have this repository's signing key yet. The image installs the key:
 
    ```bash
-   rpm-ostree rebase ostree-unverified-registry:ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
+   rpm-ostree rebase ostree-unverified-registry:ghcr.io/coenraadhuman/bazzite-bc250-patched-deck-gnome:latest
    systemctl reboot
    ```
+
+   On its first boot, the image adds its kernel arguments and reboots once by itself, showing "Preparing BC-250" on the boot screen. See [Kernel arguments applied on first boot](fixes.md#kernel-arguments-applied-on-first-boot).
 
 5. **Switch to signature-verified updates:**
 
    ```bash
-   rpm-ostree rebase ostree-image-signed:docker://ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
+   rpm-ostree rebase ostree-image-signed:docker://ghcr.io/coenraadhuman/bazzite-bc250-patched-deck-gnome:latest
    systemctl reboot
    ```
 
-6. **Add the kernel arguments.** `rpm-ostree rebase` doesn't apply the image's kernel arguments, so add them once:
-
-   ```bash
-   rpm-ostree kargs --append-if-missing=amd_iommu=off --append-if-missing=mitigations=off --append-if-missing=ttm.pages_limit=3014656
-   systemctl reboot
-   ```
-
-7. **Check the fixes.** `rpm-ostree status` should show the signed image. The checks for each fix are in [Included fixes](fixes.md).
+6. **Check the fixes.** `rpm-ostree status` should show the signed image, and `ujust bc250-kargs status` should list every kernel argument as active. The checks for each fix are in [Included fixes](fixes.md).
 
 If the rebase fails with a 404, see [Old COPR causes 404 during rebase](troubleshooting.md#old-copr-causes-404-during-rebase).
 
@@ -46,7 +41,7 @@ If the rebase fails with a 404, see [Old COPR causes 404 during rebase](troubles
 Use the [`cosign.pub`](../cosign.pub) in this repository:
 
 ```bash
-cosign verify --key cosign.pub ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
+cosign verify --key cosign.pub ghcr.io/coenraadhuman/bazzite-bc250-patched-deck-gnome:latest
 ```
 
 ## Coming from manual fixes
@@ -72,7 +67,7 @@ ujust regenerate-grub
 
 Layered governor. The image already includes the governor. If `rpm-ostree status` lists `cyan-skillfish-governor-smu` or `oberon-governor` under `LayeredPackages`, remove it with `rpm-ostree uninstall`.
 
-After cleaning up, run the checks in [Included fixes](fixes.md). In particular, check that the image's kernel arguments are active. See [IOMMU turned off](fixes.md#iommu-turned-off-backup), [CPU mitigations turned off](fixes.md#cpu-mitigations-turned-off) and [Higher VRAM ceiling](fixes.md#higher-vram-ceiling). If you set `ttm.pages_limit` by hand before, keep only one value: `rpm-ostree kargs` doesn't replace an existing value for you.
+After cleaning up, run the checks in [Included fixes](fixes.md). In particular, check that the image's kernel arguments are active with `ujust bc250-kargs status`. If you set `ttm.pages_limit` or `mitigations` by hand before, the image keeps your value instead of adding its own. See [Kernel arguments applied on first boot](fixes.md#kernel-arguments-applied-on-first-boot).
 
 ## Updates
 

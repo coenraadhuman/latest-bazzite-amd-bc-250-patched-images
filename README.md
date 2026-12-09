@@ -13,6 +13,7 @@ What every image adds:
 - **IOMMU off** with `amd_iommu=off` as a backup for the BIOS setting.
 - **CPU mitigations off** with `mitigations=off`, for more CPU performance.
 - **Higher VRAM ceiling** with `ttm.pages_limit`, so games no longer crash at about 8 GB of VRAM on the 512 MB split.
+- **Kernel arguments applied for you** on the first boot, which reboots once by itself. Turn them off with `ujust bc250-kargs disable`.
 - **Smaller ZRAM**, a quarter of the RAM, so swap doesn't compete with the GPU for shared memory. Optional zswap with a swap file through `ujust bc250-zswap`.
 
 Details, checks and how to change each fix: [Included fixes](docs/fixes.md).
@@ -38,22 +39,22 @@ There is one image for each current AMD/Intel (non-NVIDIA) Bazzite image. Pick t
 
 # Install
 
-Install stock Bazzite with the same desktop as your image, then rebase. Replace `deck` with your variant:
+Install stock Bazzite with the same desktop as your image, then rebase. Replace `deck-gnome` with your variant:
 
 ```bash
-rpm-ostree rebase ostree-unverified-registry:ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
+rpm-ostree rebase ostree-unverified-registry:ghcr.io/coenraadhuman/bazzite-bc250-patched-deck-gnome:latest
 systemctl reboot
 ```
 
-After the reboot, switch to signature-verified updates:
+The first boot adds the image's kernel arguments and reboots once by itself. After that, switch to signature-verified updates:
 
 ```bash
-rpm-ostree rebase ostree-image-signed:docker://ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
+rpm-ostree rebase ostree-image-signed:docker://ghcr.io/coenraadhuman/bazzite-bc250-patched-deck-gnome:latest
 systemctl reboot
 ```
 
 > [!NOTE]
-> Full install notes, including preparing the board, the kernel arguments, coming from manual fixes and rolling back, are in [Install, update and roll back](docs/install.md).
+> Full install notes, including preparing the board, coming from manual fixes and rolling back, are in [Install, update and roll back](docs/install.md).
 
 # Documentation
 

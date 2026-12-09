@@ -1,0 +1,13 @@
+[Unit]
+Description=Apply AMD BC-250 kernel arguments
+After=rpm-ostreed.service bazzite-hardware-setup.service
+Before=systemd-user-sessions.service
+ConditionPathExists=!/etc/bc250/kargs-disabled
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/bc250-hardware-setup
+
+[Install]
+WantedBy=multi-user.target

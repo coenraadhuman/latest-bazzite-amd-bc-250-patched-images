@@ -79,20 +79,46 @@ cat /sys/devices/system/cpu/cpu0/cpuidle/state*/name
 
 If tables fail to load as duplicates, an older manual ACPI fix or the BIOS is loading them too. See [Coming from manual fixes](install.md#coming-from-manual-fixes).
 
+## Kernel arguments applied on first boot
+
+The image sets three kernel arguments: `amd_iommu=off`, `mitigations=off` and `ttm.pages_limit=3014656`. Each is explained in its own section below.
+
+bootc applies an image's kernel arguments, but `rpm-ostree rebase` doesn't. So the image also runs `bc250-hardware-setup.service` at boot, the same way Bazzite applies its own hardware fixes. It adds any argument that is missing, shows "Preparing BC-250" on the boot screen and reboots once. After that it does nothing until a later image adds a new argument.
+
+It leaves your choices alone:
+
+- If you already set an argument to another value, for example your own `ttm.pages_limit`, it keeps yours.
+- If you remove an argument after it was added, it isn't added back.
+
+Check which arguments are active:
+
+```bash
+ujust bc250-kargs status
+```
+
+Turn them all off, or back on. Both need a reboot:
+
+```bash
+ujust bc250-kargs disable
+ujust bc250-kargs enable
+```
+
+To turn off just one, remove it with `rpm-ostree kargs --delete-if-present=<argument>` and reboot. The sections below show the command for each.
+
 ## IOMMU turned off (backup)
 
 IOMMU on the BC-250 causes crashes and boot hangs, and it should be disabled in the BIOS. As a backup in case the BIOS setting is missed or lost after a CMOS clear, the image also sets the `amd_iommu=off` kernel argument.
 
-The image ships this argument as a bootc kernel-argument file. bootc applies it when you install or update with `bootc`, which Bazzite's updater uses on systems without layered packages. A first install with `rpm-ostree rebase` doesn't apply it, so check that it's active:
+Check that it's active:
 
 ```bash
 grep -o amd_iommu=off /proc/cmdline
 ```
 
-If that prints nothing, add it once and reboot:
+To remove it:
 
 ```bash
-rpm-ostree kargs --append-if-missing=amd_iommu=off
+rpm-ostree kargs --delete-if-present=amd_iommu=off
 systemctl reboot
 ```
 
@@ -103,28 +129,19 @@ The image sets the `mitigations=off` kernel argument. It turns off the kernel's 
 > [!WARNING]
 > With mitigations off, code running on the board can more easily read memory it shouldn't, for example from a malicious website or game. If you browse the web or run untrusted software on the board, consider turning them back on.
 
-Like `amd_iommu=off`, bootc applies it but a first install with `rpm-ostree rebase` doesn't. Check that it's active:
+Check that it's active:
 
 ```bash
 grep -o mitigations=off /proc/cmdline
 grep . /sys/devices/system/cpu/vulnerabilities/*
 ```
 
-If the first command prints nothing, add it once and reboot:
-
-```bash
-rpm-ostree kargs --append-if-missing=mitigations=off
-systemctl reboot
-```
-
-To turn mitigations back on, remove it and reboot:
+To turn mitigations back on, remove it and reboot. It isn't added back:
 
 ```bash
 rpm-ostree kargs --delete-if-present=mitigations=off
 systemctl reboot
 ```
-
-bootc only applies kernel-argument changes between images, so an update won't add it back unless the image changes it again.
 
 ## Higher VRAM ceiling
 
@@ -132,17 +149,10 @@ The BC-250 shares its 16 GB between the CPU and the GPU. The BIOS VRAM split onl
 
 The image sets `ttm.pages_limit=3014656`, which raises the ceiling to 11.5 GB (3014656 pages of 4 KB), leaving about 4.5 GB for the system. It's the value the BC-250 guide uses in its Bazzite command; the guide calls it 12 GB, but by its own formula it's 11.5 GB. Unlike a large fixed split, the memory goes back to normal RAM when the game closes. See [Solving crashes with 512 MB VRAM split](https://elektricm.github.io/amd-bc250-docs/bios/vram/#solving-crashes-with-512mb-vram-split) in the BC-250 guide.
 
-Like the other kernel arguments, bootc applies it but a first install with `rpm-ostree rebase` doesn't. Check that it's active:
+Check that it's active:
 
 ```bash
 grep -o 'ttm.pages_limit=[0-9]*' /proc/cmdline
-```
-
-If that prints nothing, add it once and reboot:
-
-```bash
-rpm-ostree kargs --append-if-missing=ttm.pages_limit=3014656
-systemctl reboot
 ```
 
 To use a different ceiling, replace the value. The formula is GB × 262144, so 10 GB is `2621440`:

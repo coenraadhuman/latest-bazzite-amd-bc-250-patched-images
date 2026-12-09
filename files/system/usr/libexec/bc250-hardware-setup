@@ -1,0 +1,61 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+state_dir="/etc/bc250"
+disabled_file="${state_dir}/kargs-disabled"
+applied_file="${state_dir}/kargs-applied"
+kargs_files=(/usr/lib/bootc/kargs.d/bluebuild-kargs*.toml)
+
+if [[ -f "${disabled_file}" ]]; then
+    echo "BC-250 kernel arguments are turned off, skipping"
+    exit 0
+fi
+
+if [[ ! -e "${kargs_files[0]}" ]]; then
+    echo "No BC-250 kernel arguments in this image, skipping"
+    exit 0
+fi
+
+mapfile -t image_kargs < <(grep -h '^kargs' "${kargs_files[@]}" | grep -o '"[^"]*"' | tr -d '"')
+read -r -a current_kargs <<< "$(rpm-ostree kargs)"
+mkdir -p "${state_dir}"
+touch "${applied_file}"
+
+has_key() {
+    local key="$1" karg
+    for karg in "${current_kargs[@]}"; do
+        if [[ "${karg%%=*}" == "${key}" ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+needed=()
+for karg in "${image_kargs[@]}"; do
+    key="${karg%%=*}"
+    if grep -qxF "${key}" "${applied_file}"; then
+        continue
+    fi
+    if has_key "${key}"; then
+        echo "${key}" >> "${applied_file}"
+        continue
+    fi
+    needed+=("--append-if-missing=${karg}")
+done
+
+if (( ${#needed[@]} == 0 )); then
+    echo "No BC-250 kernel argument changes needed"
+    exit 0
+fi
+
+echo "Applying BC-250 kernel arguments: ${needed[*]}"
+plymouth display-message --text="Preparing BC-250 - Please wait, this may take a while" || true
+rpm-ostree kargs "${needed[@]}"
+for argument in "${needed[@]}"; do
+    karg="${argument#--append-if-missing=}"
+    echo "${karg%%=*}" >> "${applied_file}"
+done
+
+echo "Rebooting to apply BC-250 kernel arguments"
+systemctl reboot

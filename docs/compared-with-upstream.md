@@ -15,6 +15,7 @@ This repository is forked from [62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Imag
 | IOMMU kernel argument | Not set | `amd_iommu=off` as a backup |
 | CPU mitigations | On | Off (`mitigations=off`) |
 | Maximum dynamic VRAM | Kernel default (about 8.25 GB) | 11.5 GB (`ttm.pages_limit=3014656`) |
+| Kernel arguments on install | Not applicable | Applied on first boot, `ujust bc250-kargs` to turn off |
 | ZRAM | Bazzite default (half the RAM) | A quarter of the RAM, optional zswap with `ujust bc250-zswap` |
 | Governor COPR repo in the image | Left enabled | Removed after install |
 | Signing key | 62fixolab | This repo's [`cosign.pub`](../cosign.pub) |

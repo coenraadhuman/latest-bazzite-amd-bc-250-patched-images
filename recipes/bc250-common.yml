@@ -20,6 +20,7 @@ modules:
     system:
       enabled:
         - cyan-skillfish-governor-smu.service
+        - bc250-hardware-setup.service
       masked:
         - sleep.target
         - suspend.target

@@ -136,3 +136,72 @@ bc250-vrm ACTION="status":
             exit 1
             ;;
     esac
+
+[doc("Turn the image's BC-250 kernel arguments (amd_iommu, mitigations, ttm.pages_limit) on or off. They are on by default and applied on first boot. Use: ujust bc250-kargs enable|disable|status")]
+[group("bc250")]
+bc250-kargs ACTION="status":
+    #!/usr/bin/bash
+    set -euo pipefail
+    state_dir="/etc/bc250"
+    disabled_file="${state_dir}/kargs-disabled"
+    applied_file="${state_dir}/kargs-applied"
+    mapfile -t image_kargs < <(grep -h '^kargs' /usr/lib/bootc/kargs.d/bluebuild-kargs*.toml 2>/dev/null | grep -o '"[^"]*"' | tr -d '"')
+    read -r -a cmdline < /proc/cmdline
+
+    is_active() {
+        local karg="$1" current
+        for current in "${cmdline[@]}"; do
+            if [[ "${current}" == "${karg}" ]]; then
+                return 0
+            fi
+        done
+        return 1
+    }
+
+    show_status() {
+        if [[ -f "${disabled_file}" ]]; then
+            echo "bc250-kargs: disabled"
+        else
+            echo "bc250-kargs: enabled"
+        fi
+        for karg in "${image_kargs[@]}"; do
+            if is_active "${karg}"; then
+                echo "  ${karg}: active"
+            else
+                echo "  ${karg}: not active"
+            fi
+        done
+    }
+
+    enable_kargs() {
+        arguments=()
+        for karg in "${image_kargs[@]}"; do
+            arguments+=("--append-if-missing=${karg}")
+        done
+        sudo rpm-ostree kargs "${arguments[@]}"
+        sudo mkdir -p "${state_dir}"
+        sudo rm -f "${disabled_file}"
+        printf '%s\n' "${image_kargs[@]%%=*}" | sudo tee "${applied_file}" >/dev/null
+        echo "The BC-250 kernel arguments are on. Reboot to apply them: systemctl reboot"
+    }
+
+    disable_kargs() {
+        arguments=()
+        for karg in "${image_kargs[@]}"; do
+            arguments+=("--delete-if-present=${karg}")
+        done
+        sudo rpm-ostree kargs "${arguments[@]}"
+        sudo mkdir -p "${state_dir}"
+        sudo touch "${disabled_file}"
+        echo "The BC-250 kernel arguments are off and won't be added back. Reboot to apply: systemctl reboot"
+    }
+
+    case "{{ ACTION }}" in
+        enable) enable_kargs ;;
+        disable) disable_kargs ;;
+        status) show_status ;;
+        *)
+            echo "Usage: ujust bc250-kargs enable|disable|status" >&2
+            exit 1
+            ;;
+    esac
