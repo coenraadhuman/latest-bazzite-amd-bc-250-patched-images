@@ -24,6 +24,9 @@ Details, checks and how to change each fix: [Included fixes](docs/fixes.md).
 
 There is one image for each current AMD/Intel (non-NVIDIA) Bazzite image. Pick the one that matches the Bazzite image you would otherwise install. Only the Bazzite `stable` channel is built.
 
+> [!TIP]
+> Haven't installed Bazzite yet? Pick a GNOME image. The [BC-250 guide recommends GNOME](https://elektricm.github.io/amd-bc250-docs/linux/bazzite/#gnome-recommended) as the most tested desktop, fully working with no known issues. KDE works too: its old crashes from the BC-250's faulty RDRAND instruction were fixed in recent Qt releases.
+
 | You want | Bazzite base | Image |
 | --- | --- | --- |
 | Game Mode (Steam Deck UI), KDE desktop | `bazzite-deck` | `ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest` |
