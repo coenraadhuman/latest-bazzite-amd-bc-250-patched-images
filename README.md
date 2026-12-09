@@ -1,125 +1,47 @@
-# 🎉 Sponsors
+# Bazzite AMD BC-250 Patched Images
 
-## Printer Tools App
-[![Banner - Printer Tools App](https://github.com/62fixolab/62fixolab/raw/master/assets/banner-printer-tools.png)](https://printertools.app)
+[![Build Bazzite BC-250](https://github.com/coenraadhuman/latest-bazzite-amd-bc-250-patched-images/actions/workflows/build.yml/badge.svg)](https://github.com/coenraadhuman/latest-bazzite-amd-bc-250-patched-images/actions/workflows/build.yml)
 
-## Scooter Tools App
-[![Banner - Scooter Tools App](https://github.com/62fixolab/62fixolab/raw/master/assets/banner-scooter-tools.png)](https://scootertools.app)
+Signed Bazzite images for AMD BC-250 boards. They are aimed at working out of the box. This is not a Bazzite fork: each image is the current official Bazzite `stable` image with BC-250-specific setup layered on top.
 
-## AdMate App
-[![Banner - AdMate App](https://github.com/62fixolab/62fixolab/raw/master/assets/banner-admate.png)](https://admate.dev)
+> [!NOTE]
+> Based on [62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Images](https://github.com/62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Images), which in turn continues [vietsman](https://github.com/vietsman)'s BC-250 images. BC-250 fixes are being evaluated one by one against the [AMD BC-250 Bazzite guide](https://elektricm.github.io/amd-bc250-docs/linux/bazzite/).
 
-## IPCam Tools App
-[![Banner - IPCam Tools App](https://github.com/62fixolab/62fixolab/raw/master/assets/banner-ipcam-tools.png)](https://ipcamtools.app)
+What every image adds on top of Bazzite `stable`:
 
-## Pocket Tools App
-[![Banner - Pocket Tools App](https://github.com/62fixolab/62fixolab/raw/master/assets/banner-pocket-tools.png)](https://pocketools.app)
+- `cyan-skillfish-governor-smu` for GPU frequency scaling.
+- The MangoHud/radeontop `655%` GPU usage fix.
+- Cosign-signed images for `ostree-image-signed` rebases.
 
 ## Table of Contents
 
-- [Bazzite AMD BC-250 Patched Images for Deck, GNOME, and KDE](#bazzite-amd-bc-250-patched-images-for-deck-gnome-and-kde)
-- [Documentation](#documentation)
 - [Which image should I use?](#which-image-should-i-use)
-- [Other Bazzite update channels](#other-bazzite-update-channels)
 - [Install](#install)
 - [After install](#after-install)
 - [Experimental 40CU images](#experimental-40cu-images)
 - [Common fixes](#common-fixes)
-  - [Old COPR causes 404 during rebase](#old-copr-causes-404-during-rebase)
-  - [Deck UI micro-stutter](#deck-ui-micro-stutter)
-  - [Sunshine crashes](#sunshine-crashes)
-  - [Temperature sensors](#temperature-sensors)
 - [Updates and rollback](#updates-and-rollback)
 - [Comparisons](#comparisons)
-  - [Compared with vietsman's Bazzite images](#compared-with-vietsmans-bazzite-images)
-  - [Compared with duggasco's 40CU unlock research](#compared-with-duggascos-40cu-unlock-research)
 - [References](#references)
 - [License](#license)
 
-# Bazzite AMD BC-250 Patched Images for Deck, GNOME, and KDE
-
-[![Build Bazzite BC-250](https://github.com/62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Images/actions/workflows/build.yml/badge.svg)](https://github.com/62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Images/actions/workflows/build.yml)
-
-Current Bazzite images for AMD BC-250 boards. This is not a Bazzite fork; the recommended packages are current official Bazzite `stable` plus BC-250-specific setup. Separate `testing` and `unstable` packages are also published for users who deliberately want to test those Bazzite channels.
-
-They use the official Bazzite `stable` base and add the BC-250 pieces most users need:
-
-- `cyan-skillfish-governor-smu` for GPU frequency scaling.
-- The MangoHud/radeontop `655%` GPU usage fix.
-- Signed OSTree images for `ostree-image-signed` rebases.
-- Deck, GNOME, and KDE variants.
-
-> [!TIP]
-> If you only want a working BC-250 gaming setup, use the normal image for your desktop. You do not need the experimental `-40cu` image.
-
-# Documentation
-
-Start here and only open the advanced guide if you are testing the experimental CU unlock.
-
-| Need | Read |
-| --- | --- |
-| Install Deck, GNOME, or KDE | This README |
-| Use `stable`, `testing`, or `unstable` packages | [Bazzite Channel Packages](docs/update-channels.md) |
-| Check the image after install | [After install](#after-install) |
-| Fix common BC-250 issues | [Common fixes](#common-fixes) |
-| Test 32CU/40CU unlock | [Experimental 40CU Guide](docs/40cu.md) |
-| Understand the original 40CU research | [`duggasco/bc250-40cu-unlock`](https://github.com/duggasco/bc250-40cu-unlock) |
-
-> [!IMPORTANT]
-> The complete 40CU documentation is in [docs/40cu.md](docs/40cu.md). The README only keeps the short version so new users do not have to read the experimental details to install a normal image.
-
 # Which image should I use?
 
-| You want | Use this |
-| --- | --- |
-| Steam Deck style / Game Mode | `bazzite-bc250-patched-deck` |
-| GNOME desktop | `bazzite-bc250-patched-gnome` |
-| KDE desktop | `bazzite-bc250-patched-kde` |
-| Experimental CU unlock testing | One of the `-40cu` images |
+There is one image for each current AMD/Intel (non-NVIDIA) Bazzite image. Pick the one that matches the Bazzite image you would otherwise install.
 
-Published images:
+| You want | Bazzite base | Image |
+| --- | --- | --- |
+| Game Mode (Steam Deck UI), KDE desktop | `bazzite-deck` | `ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest` |
+| Game Mode (Steam Deck UI), GNOME desktop | `bazzite-deck-gnome` | `ghcr.io/coenraadhuman/bazzite-bc250-patched-deck-gnome:latest` |
+| KDE desktop | `bazzite` | `ghcr.io/coenraadhuman/bazzite-bc250-patched-kde:latest` |
+| GNOME desktop | `bazzite-gnome` | `ghcr.io/coenraadhuman/bazzite-bc250-patched-gnome:latest` |
+| KDE desktop + developer tools | `bazzite-dx` | `ghcr.io/coenraadhuman/bazzite-bc250-patched-dx:latest` |
+| GNOME desktop + developer tools | `bazzite-dx-gnome` | `ghcr.io/coenraadhuman/bazzite-bc250-patched-dx-gnome:latest` |
 
-| Variant | Image |
-| --- | --- |
-| Deck | `ghcr.io/62fixolab/bazzite-bc250-patched-deck:latest` |
-| GNOME | `ghcr.io/62fixolab/bazzite-bc250-patched-gnome:latest` |
-| KDE | `ghcr.io/62fixolab/bazzite-bc250-patched-kde:latest` |
-
-> [!IMPORTANT]
-> The normal images are the recommended choice. The `-40cu` images are for testing only and do not guarantee that your board will be stable with extra CUs enabled.
-
-# Other Bazzite update channels
-
-Stable is still the recommended channel. This repo also publishes separate packages for Bazzite `testing` and `unstable` so users can test upstream Bazzite channels without overwriting the stable `latest` tags.
-
-| Channel | Use | Normal package suffix | 40CU package suffix |
-| --- | --- | --- | --- |
-| `stable` | Recommended daily use | none | `-40cu` |
-| `testing` | Preview future Bazzite builds before stable release | `-testing` | `-40cu-testing` |
-| `unstable` | Bazzite contributor/advanced testing only | `-unstable` | `-40cu-unstable` |
-
-Examples:
-
-```bash
-# Deck testing
-rpm-ostree rebase ostree-image-signed:docker://ghcr.io/62fixolab/bazzite-bc250-patched-deck-testing:latest
-
-# Deck unstable
-rpm-ostree rebase ostree-image-signed:docker://ghcr.io/62fixolab/bazzite-bc250-patched-deck-unstable:latest
-
-# Deck testing with optional 40CU tooling
-rpm-ostree rebase ostree-image-signed:docker://ghcr.io/62fixolab/bazzite-bc250-patched-deck-40cu-testing:latest
-```
-
-Replace `deck` with `gnome` or `kde` to stay on the same desktop environment.
-
-The complete package matrix and install commands for every Deck/GNOME/KDE, normal, and `-40cu` channel are in [docs/update-channels.md](docs/update-channels.md).
+Only the Bazzite `stable` channel is built for now.
 
 > [!WARNING]
-> Bazzite documents that rebasing between desktop environments can cause issues and is unsupported. Stay on Deck, GNOME, or KDE when changing channels.
-
-> [!CAUTION]
-> `testing` can include bugs, and `unstable` is intended for Bazzite core contributor testing. Use the stable packages unless you specifically want to test those channels.
+> Bazzite documents that rebasing between desktop environments (KDE <-> GNOME) can cause issues and is unsupported. Stay on the desktop you already have.
 
 # Install
 
@@ -133,23 +55,23 @@ sudo mkdir -p /etc/yum.repos.d.disabled
 sudo mv /etc/yum.repos.d/*vietsman*patched-kernel-bc250*.repo /etc/yum.repos.d.disabled/ 2>/dev/null || true
 ```
 
-Then rebase to the image you want:
+The first rebase is unverified, because your system does not have this repository's signing key yet. The image installs the key and signing policy. After a reboot, switch to the signed reference:
 
 ```bash
-# Deck
-rpm-ostree rebase ostree-image-signed:docker://ghcr.io/62fixolab/bazzite-bc250-patched-deck:latest
+# 1. First rebase (replace deck with your variant from the table above)
+rpm-ostree rebase ostree-unverified-registry:ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
+systemctl reboot
 
-# GNOME
-rpm-ostree rebase ostree-image-signed:docker://ghcr.io/62fixolab/bazzite-bc250-patched-gnome:latest
-
-# KDE
-rpm-ostree rebase ostree-image-signed:docker://ghcr.io/62fixolab/bazzite-bc250-patched-kde:latest
-
+# 2. Then switch to signature-verified updates
+rpm-ostree rebase ostree-image-signed:docker://ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
 systemctl reboot
 ```
 
-> [!NOTE]
-> The images are signed with cosign and include the signing policy needed for `ostree-image-signed`.
+You can check a signature yourself with the [`cosign.pub`](cosign.pub) in this repository:
+
+```bash
+cosign verify --key cosign.pub ghcr.io/coenraadhuman/bazzite-bc250-patched-deck:latest
+```
 
 # After install
 
@@ -180,13 +102,16 @@ MangoHud/radeontop should now show normal GPU usage instead of `655%`.
 
 This is the short version. The full testing guide is here: [docs/40cu.md](docs/40cu.md).
 
-The repository also builds separate experimental `-40cu` images:
+> [!NOTE]
+> The `-40cu` images are **not built automatically** in this fork for now. The recipes are kept, and a maintainer can build them on demand with the `with_40cu` option of the build workflow. If you need them today, use the [upstream 62fixolab images](https://github.com/62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Images).
+
+The recipes produce separate experimental `-40cu` images for Deck, GNOME and KDE:
 
 | Variant | Image |
 | --- | --- |
-| Deck 40CU | `ghcr.io/62fixolab/bazzite-bc250-patched-deck-40cu:latest` |
-| GNOME 40CU | `ghcr.io/62fixolab/bazzite-bc250-patched-gnome-40cu:latest` |
-| KDE 40CU | `ghcr.io/62fixolab/bazzite-bc250-patched-kde-40cu:latest` |
+| Deck 40CU | `ghcr.io/coenraadhuman/bazzite-bc250-patched-deck-40cu:latest` |
+| GNOME 40CU | `ghcr.io/coenraadhuman/bazzite-bc250-patched-gnome-40cu:latest` |
+| KDE 40CU | `ghcr.io/coenraadhuman/bazzite-bc250-patched-kde-40cu:latest` |
 
 These images include runtime tooling from the original [`duggasco/bc250-40cu-unlock`](https://github.com/duggasco/bc250-40cu-unlock) research and [`WinnieLV/bc250-cu-live-manager`](https://github.com/WinnieLV/bc250-cu-live-manager).
 
@@ -268,7 +193,7 @@ systemctl reboot
 
 # Updates and rollback
 
-Images are checked daily against official Bazzite `stable`, `testing`, and `unstable` base digests. If a Bazzite channel changes for a specific Deck/GNOME/KDE base, GitHub Actions rebuilds only the matching normal and `-40cu` packages.
+A new Bazzite stable release triggers a build (checked every 10 minutes). A daily check against the official Bazzite `stable` base digests also triggers one. Only images whose Bazzite base changed are rebuilt.
 
 > [!NOTE]
 > Commits to this repository do not rebuild packages by themselves when the Bazzite channel digests are unchanged. A manual workflow run can still force a rebuild if needed.
@@ -299,7 +224,7 @@ This repository continues the idea from:
 | Area | Original vietsman images | This repo |
 | --- | --- | --- |
 | Bazzite base | Older Fedora/Bazzite 42 base | Current Bazzite `stable` |
-| Repositories | Three separate repos | One repo for Deck, GNOME, and KDE |
+| Repositories | Three separate repos | One repo for every AMD/Intel Bazzite variant |
 | Governor | `oberon-governor` | `cyan-skillfish-governor-smu` |
 | Old patched kernel COPR | Required | Removed |
 | GPU usage `655%` bug | Not fixed | Fixed |
