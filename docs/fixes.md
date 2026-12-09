@@ -194,6 +194,8 @@ ujust bc250-vram bios
 
 To hand it back to the image, choose a split again, for example with `ujust bc250-vram recommended`.
 
+If `ujust bc250-vram` says the memory settings in CMOS don't look valid, with the signature `CMOS_BAD_ERROR_CODE`, your BIOS doesn't use the CMOS memory settings. This happens with modded BIOSes whose VRAM menu is in use, such as MeiMeiDXE. The image then never writes CMOS. Set the split in the BIOS menu and run `ujust bc250-vram bios`.
+
 ## Higher VRAM ceiling
 
 The BC-250 shares its 16 GB between the CPU and the GPU. The BIOS VRAM split only sets the minimum VRAM; the GPU borrows more from RAM as games need it. By default the kernel caps that at about 8.25 GB, so games set to use 8 GB or more of VRAM crash on the recommended 512 MB split.

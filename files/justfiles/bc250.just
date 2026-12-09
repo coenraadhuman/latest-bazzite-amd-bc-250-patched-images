@@ -334,4 +334,4 @@ bc250-vram SIZE="status":
 [doc("Check that every BC-250 fix is working. Fixes you turned off show as OFF. Use: ujust bc250-check")]
 [group("bc250")]
 bc250-check:
-    /usr/libexec/bc250-check
+    @/usr/libexec/bc250-check
