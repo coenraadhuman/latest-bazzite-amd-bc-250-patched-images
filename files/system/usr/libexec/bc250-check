@@ -107,14 +107,6 @@ check_vram() {
     fi
 }
 
-check_heap() {
-    if [[ -f /etc/drirc ]] && grep -q 'radv_enable_unified_heap_on_apu" value="true"' /etc/drirc; then
-        ok "RADV unified heap: on, turned on with ujust bc250-unified-heap enable"
-    else
-        ok "RADV unified heap: off"
-    fi
-}
-
 check_swap() {
     if [[ -f /etc/bc250/zswap-disabled ]]; then
         off "zswap" "ujust bc250-zswap disable"
@@ -165,7 +157,6 @@ check_sensors
 check_cpu
 check_kargs
 check_vram
-check_heap
 check_swap
 check_watchdog
 check_sleep

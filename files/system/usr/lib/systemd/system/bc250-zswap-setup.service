@@ -1,6 +1,6 @@
 [Unit]
 Description=Set up zswap with a swap file for the AMD BC-250
-After=local-fs.target bc250-hardware-setup.service
+After=local-fs.target swap.target bc250-hardware-setup.service
 RequiresMountsFor=/var
 ConditionPathExists=!/etc/bc250/zswap-disabled
 

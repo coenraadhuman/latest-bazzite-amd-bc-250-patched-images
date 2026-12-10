@@ -18,7 +18,6 @@ This repository is forked from [62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Imag
 | VRAM split | Set in a modified BIOS | 6 GB set on first boot and after a CMOS clear, no BIOS flash needed (`ujust bc250-vram`) |
 | Maximum dynamic VRAM | Kernel default (about 8.25 GB) | 11.5 GB (`ttm.pages_limit=3014656`) |
 | Kernel arguments on install | Not applicable | Applied on first boot, `ujust bc250-kargs` to turn off |
-| RADV unified memory heap | Mesa default (off) | Off by default, `ujust bc250-unified-heap enable` turns it on |
-| Swap | Bazzite default ZRAM (half the RAM) | zswap with an 8 GB swap file, falls back to ZRAM capped at a quarter of the RAM |
+| Swap | Bazzite default ZRAM (half the RAM) | zswap with a swap file of 4 to 32 GB depending on the drive, falls back to ZRAM capped at a quarter of the RAM |
 | Governor COPR repo in the image | Left enabled | Removed after install |
 | Signing key | 62fixolab | This repo's [`cosign.pub`](../cosign.pub) |

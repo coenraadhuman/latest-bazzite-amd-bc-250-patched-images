@@ -2,15 +2,68 @@
 set -euo pipefail
 
 action="${1:-status}"
-size="${2:-8G}"
+size_arg="${2:-}"
 state_dir="/etc/bc250"
 disabled_file="${state_dir}/zswap-disabled"
+size_file="${state_dir}/zswap-size"
+gib=$(( 1024 * 1024 * 1024 ))
 swap_dir="/var/swap"
 swap_file="${swap_dir}/swapfile"
 zram_conf="/etc/systemd/zram-generator.conf.d/99-bc250-zswap.conf"
 tmpfiles_conf="/etc/tmpfiles.d/bc250-zswap.conf"
 sysctl_conf="/etc/sysctl.d/99-bc250-zswap.conf"
 fstab_line="${swap_file} none swap defaults,nofail 0 0"
+
+chosen_size() {
+    cat "${size_file}" 2>/dev/null || echo auto
+}
+
+file_bytes() {
+    stat -c %s "${swap_file}" 2>/dev/null || echo 0
+}
+
+size_for_disk() {
+    local total_gb
+    total_gb=$(( $(df --output=size -B1 /var | tail -n 1) / 1000000000 ))
+    if (( total_gb >= 400 )); then
+        echo 32
+    elif (( total_gb >= 200 )); then
+        echo 16
+    elif (( total_gb >= 100 )); then
+        echo 8
+    else
+        echo 4
+    fi
+}
+
+wanted_bytes() {
+    local chosen usable bytes
+    chosen="$(chosen_size)"
+    usable=$(( $(df --output=avail -B1 /var | tail -n 1) + $(file_bytes) ))
+    if [[ "${chosen}" == "auto" ]]; then
+        bytes=$(( $(size_for_disk) * gib ))
+        while (( bytes > usable / 4 && bytes > gib )); do
+            bytes=$(( bytes / 2 ))
+        done
+        (( bytes <= usable / 4 )) || return 1
+    else
+        bytes=$(( $(numfmt --from=iec "${chosen}") / 1048576 * 1048576 ))
+        (( bytes > 0 && usable > bytes * 2 )) || return 1
+    fi
+    echo "${bytes}"
+}
+
+save_size() {
+    mkdir -p "${state_dir}"
+    if [[ -z "${size_arg}" || "${size_arg}" == "auto" ]]; then
+        rm -f "${size_file}"
+    elif numfmt --from=iec "${size_arg}" >/dev/null 2>&1 && (( $(numfmt --from=iec "${size_arg}") >= 1048576 )); then
+        echo "${size_arg}" > "${size_file}"
+    else
+        echo "Give the swap file size like 8G or 512M, or auto." >&2
+        exit 1
+    fi
+}
 
 show_status() {
     if [[ -f "${disabled_file}" ]]; then
@@ -19,6 +72,11 @@ show_status() {
         echo "bc250-zswap: enabled"
     else
         echo "bc250-zswap: enabled, not set up yet"
+    fi
+    if [[ "$(chosen_size)" == "auto" ]]; then
+        echo "Swap file size: automatic, $(size_for_disk)G for this drive, less if it's short on free space"
+    else
+        echo "Swap file size: $(chosen_size), chosen with ujust bc250-zswap enable"
     fi
     echo
     echo "Swap devices:"
@@ -30,28 +88,35 @@ show_status() {
     echo "vm.swappiness: $(sysctl -n vm.swappiness)"
 }
 
-has_room() {
-    local wanted available
-    wanted="$(numfmt --from=iec "${size}")"
-    available="$(df --output=avail -B1 "$(dirname "${swap_dir}")" | tail -n 1)"
-    (( available > wanted * 2 ))
-}
-
 set_up() {
     if [[ "$(findmnt -no FSTYPE --target /var)" != "btrfs" ]]; then
         echo "/var is not on Btrfs, so the swap file can't be created. Keeping ZRAM." >&2
         return 1
     fi
-    if [[ ! -f "${swap_file}" ]] && ! has_room; then
-        echo "Not enough free space for a ${size} swap file. Keeping ZRAM." >&2
-        return 1
+    local wanted
+    if ! wanted="$(wanted_bytes)"; then
+        if [[ -f "${swap_file}" ]]; then
+            echo "Not enough free space for the $(chosen_size) swap file size. Keeping the current swap file." >&2
+            wanted="$(file_bytes)"
+        else
+            echo "Not enough free space for a $(chosen_size) swap file. Keeping ZRAM." >&2
+            return 1
+        fi
     fi
     if ! btrfs subvolume show "${swap_dir}" >/dev/null 2>&1; then
         btrfs subvolume create "${swap_dir}"
     fi
+    if [[ -f "${swap_file}" ]] && (( $(file_bytes) != wanted )); then
+        if ! swapon --show=NAME --noheadings | grep -qx "${swap_file}" || swapoff "${swap_file}"; then
+            echo "Resizing the swap file from $(( $(file_bytes) / 1048576 ))M to $(( wanted / 1048576 ))M."
+            rm -f "${swap_file}"
+        else
+            echo "The swap file is in use and can't be resized now. Trying again at the next boot." >&2
+        fi
+    fi
     if [[ ! -f "${swap_file}" ]]; then
         rm -f "${swap_file}.new"
-        btrfs filesystem mkswapfile --size "${size}" "${swap_file}.new"
+        btrfs filesystem mkswapfile --size "$(( wanted / 1048576 ))m" "${swap_file}.new"
         mv "${swap_file}.new" "${swap_file}"
     fi
     if command -v semanage >/dev/null 2>&1; then
@@ -103,6 +168,7 @@ case "${action}" in
         set_up || exit 0
         ;;
     enable)
+        save_size
         rm -f "${disabled_file}"
         set_up
         ;;
@@ -116,7 +182,7 @@ case "${action}" in
         show_status
         ;;
     *)
-        echo "Usage: bc250-zswap boot|enable|disable|status [SIZE]" >&2
+        echo "Usage: bc250-zswap boot|enable|disable|status [auto|SIZE]" >&2
         exit 1
         ;;
 esac

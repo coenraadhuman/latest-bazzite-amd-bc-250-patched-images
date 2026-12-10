@@ -162,7 +162,7 @@ Where the 6 GB comes from:
 
 - The [BC-250 guide's VRAM page](https://elektricm.github.io/amd-bc250-docs/bios/vram/#what-vram-split-is-best) generally suggests 256 or 512 MB together with the [higher VRAM ceiling](#higher-vram-ceiling), because that leaves the most RAM for the system.
 - The same page, under [A second crash mechanism the kernel parameter does not fix](https://elektricm.github.io/amd-bc250-docs/bios/vram/#a-second-crash-mechanism-the-kernel-parameter-does-not-fix), describes Cyberpunk 2077 crashing Game Mode on a 512 MB split with `Failed to pin framebuffer`. The higher ceiling doesn't help with that. The fix it gives is a larger split: "6 GB (`UMA_SIZE 6144`) resolved it and the crash never returned". That result comes from one tester on one board.
-- On a BC-250 running these images, Hogwarts Legacy crashed the same way at 512 MB, also with the [RADV unified heap](#radv-unified-memory-heap) off, and runs at 6 GB.
+- On a BC-250 running these images, Hogwarts Legacy crashed the same way at 512 MB, also with the [RADV unified heap](#radv-unified-memory-heap-is-left-off) off, and runs at 6 GB.
 
 > [!WARNING]
 > Hogwarts Legacy doesn't work on a 512 MB split. The screen's framebuffer has to fit in the fixed VRAM, and the game fills it, so Game Mode aborts with `Failed to pin framebuffer` in the journal. With 6 GB it runs.
@@ -230,43 +230,40 @@ systemctl reboot
 
 This doesn't fix every crash on a 512 MB split. If the journal shows `Failed to pin framebuffer with error -12` followed by gamescope aborting, the game filled the small fixed VRAM carve that the screen's framebuffers need. A larger VRAM split avoids that. See [A second crash mechanism](https://elektricm.github.io/amd-bc250-docs/bios/vram/#a-second-crash-mechanism-the-kernel-parameter-does-not-fix) in the guide, and the [512 MB dynamic VRAM patch](to-look-into.md#512-mb-dynamic-vram-patch) still being evaluated.
 
-## RADV unified memory heap
+## RADV unified memory heap is left off
 
-On an APU like the BC-250, RADV by default reports the shared memory as two heaps: the fixed VRAM, and the system memory the GPU can borrow. The `radv_enable_unified_heap_on_apu` option reports one heap with all of the memory instead. The [BC-250 guide suggests it](https://elektricm.github.io/amd-bc250-docs/drivers/radv/#memory-management) for out-of-memory crashes on a small VRAM split.
-
-The image leaves it off, as Mesa does. Bazzite turns it on only for Red Dead Redemption 2.
+On an APU like the BC-250, RADV reports the shared memory as two heaps: the fixed VRAM, and the system memory the GPU can borrow. The `radv_enable_unified_heap_on_apu` option reports one heap with all of the memory instead. The [BC-250 guide suggests it](https://elektricm.github.io/amd-bc250-docs/drivers/radv/#memory-management) for out-of-memory crashes on a small VRAM split. The image leaves it off, as Mesa does, and has no switch for it. Bazzite turns it on only for Red Dead Redemption 2.
 
 > [!WARNING]
 > Hogwarts Legacy doesn't start with the unified heap on. In that mode every memory type is marked as GPU memory and none is cached for the CPU, so the game's DirectX 12 layer (vkd3d-proton) can't find the memory it asks for and the game reports "out of video memory".
-
-To try it for one game, add this Steam launch option:
-
-```bash
-radv_enable_unified_heap_on_apu=true %command%
-```
-
-Turn it on for every game, or off again. Games started afterwards use the new setting:
-
-```bash
-ujust bc250-unified-heap enable
-ujust bc250-unified-heap disable
-```
-
-`enable` writes `/etc/drirc`. If you already have your own `/etc/drirc`, it leaves it alone and tells you what to add.
 
 ## zswap with a swap file
 
 The CPU and GPU share the same memory, and the GPU's dynamic VRAM comes out of it. Bazzite's ZRAM, swap compressed into RAM, can grow to half the RAM and then competes with the GPU, which the BC-250 guide links to hangs. Heavy loads, such as shader compilation that briefly needs more memory than the board has, make it worse.
 
-The image replaces ZRAM with zswap and an 8 GB swap file on disk. zswap keeps a compressed cache in RAM, capped at 25%, and moves the least-used pages to the swap file when the cache is full. Memory pressure then ends in slower disk swapping instead of a hang. This is what the community toolkits set up.
+The image replaces ZRAM with zswap and a swap file on disk. zswap keeps a compressed cache in RAM, capped at 25%, and moves the least-used pages to the swap file when the cache is full. Memory pressure then ends in slower disk swapping instead of a hang. This is what the community toolkits set up.
 
 `bc250-zswap-setup.service` sets it up at boot:
 
 - it creates the swap file at `/var/swap/swapfile` on its own Btrfs subvolume and adds it to `/etc/fstab`;
+- it sizes the swap file to the drive, and resizes it at boot when the right size changes;
 - it turns ZRAM off and zswap on, with lz4 compression and a 25% cap, through config files only, with no kernel arguments;
 - it sets `vm.swappiness` to 120. Bazzite's 180 suits ZRAM, but pushes too much to disk with a swap file.
 
-If `/var` isn't on Btrfs, or the drive has less than twice the swap file size free, it skips the setup and keeps ZRAM. It tries again at the next boot.
+The size depends on the size of the drive `/var` is on:
+
+| Drive | Swap file |
+|---|---|
+| Under 100 GB | 4 GB |
+| 100 to 200 GB, such as a 128 GB drive | 8 GB |
+| 200 to 400 GB, such as a 256 GB drive | 16 GB |
+| 400 GB or more, such as a 512 GB or 1 TB drive | 32 GB |
+
+The larger sizes follow [NexGen-3D-Printing/SteamMachine](https://github.com/NexGen-3D-Printing/SteamMachine), whose setup scripts create a 32 GB swap file for large drives and 16 GB for small ones.
+
+The swap file never takes more than a quarter of the free space, counting the space the swap file already uses. On a nearly full drive it halves the size until it fits, down to 1 GB. If the drive fills up, the next boot shrinks the swap file, and it grows back when space is freed.
+
+If `/var` isn't on Btrfs, or even 1 GB doesn't fit, it skips the setup and keeps ZRAM. It tries again at the next boot.
 
 Check it. The swap file should be listed, ZRAM gone and zswap enabled:
 
@@ -274,11 +271,11 @@ Check it. The swap file should be listed, ZRAM gone and zswap enabled:
 ujust bc250-zswap status
 ```
 
-For another size, turn it off and on again with the size as the second argument:
+To choose a fixed size instead, give it as the second argument. It needs twice that size free, and it's applied right away if the swap file isn't in use, otherwise at the next boot. `auto` goes back to sizing by the drive:
 
 ```bash
-ujust bc250-zswap disable
-ujust bc250-zswap enable 16G
+ujust bc250-zswap enable 12G
+ujust bc250-zswap enable auto
 ```
 
 ### Turning it off

@@ -1,13 +1,13 @@
-[doc("Turn zswap with a swap file on or off. It is on by default and replaces ZRAM. Use: ujust bc250-zswap enable|disable|status [SIZE], SIZE defaults to 8G")]
+[doc("Turn zswap with a swap file on or off, or change the swap file size. It is on by default, replaces ZRAM and sizes the swap file to the drive. Use: ujust bc250-zswap enable|disable|status [auto|SIZE], for example enable 12G")]
 [group("bc250")]
-bc250-zswap ACTION="status" SIZE="8G":
+bc250-zswap ACTION="status" SIZE="auto":
     #!/usr/bin/bash
     set -euo pipefail
     case "{{ ACTION }}" in
         enable|disable) sudo /usr/libexec/bc250-zswap "{{ ACTION }}" "{{ SIZE }}" ;;
         status) /usr/libexec/bc250-zswap status ;;
         *)
-            echo "Usage: ujust bc250-zswap enable|disable|status [SIZE]" >&2
+            echo "Usage: ujust bc250-zswap enable|disable|status [auto|SIZE]" >&2
             exit 1
             ;;
     esac
@@ -180,62 +180,6 @@ bc250-watchdog ACTION="status":
         status) show_status ;;
         *)
             echo "Usage: ujust bc250-watchdog enable|disable|status" >&2
-            exit 1
-            ;;
-    esac
-
-[doc("Turn the RADV unified memory heap on or off. It is off by default, because it stops some DirectX 12 games such as Hogwarts Legacy from starting. Use: ujust bc250-unified-heap enable|disable|status")]
-[group("bc250")]
-bc250-unified-heap ACTION="status":
-    #!/usr/bin/bash
-    set -euo pipefail
-    override="/etc/drirc"
-
-    conf() {
-        printf '%s\n' '<?xml version="1.0"?>' '<driconf>' '    <device driver="radv">' '        <application name="Default">' \
-            "            <option name=\"radv_enable_unified_heap_on_apu\" value=\"$1\" />" \
-            '        </application>' '    </device>' '</driconf>'
-    }
-
-    is_ours() {
-        [[ -f "${override}" ]] && { [[ "$(cat "${override}")" == "$(conf true)" ]] || [[ "$(cat "${override}")" == "$(conf false)" ]]; }
-    }
-
-    show_status() {
-        if [[ -f "${override}" ]] && [[ "$(cat "${override}")" == "$(conf true)" ]]; then
-            echo "bc250-unified-heap: enabled"
-        elif [[ -f "${override}" ]] && ! is_ours; then
-            echo "bc250-unified-heap: disabled, unless ${override} turns it on"
-        else
-            echo "bc250-unified-heap: disabled"
-        fi
-    }
-
-    enable_heap() {
-        if [[ -f "${override}" ]] && ! is_ours; then
-            echo "${override} has your own settings. Add radv_enable_unified_heap_on_apu with value true to it instead." >&2
-            exit 1
-        fi
-        conf true | sudo tee "${override}" >/dev/null
-        echo "The unified heap is on for games started from now on."
-    }
-
-    disable_heap() {
-        if is_ours; then
-            sudo rm -f "${override}"
-        elif [[ -f "${override}" ]]; then
-            echo "${override} has your own settings. Remove radv_enable_unified_heap_on_apu from it to use the image default." >&2
-            exit 1
-        fi
-        echo "The unified heap is off for games started from now on."
-    }
-
-    case "{{ ACTION }}" in
-        enable) enable_heap ;;
-        disable) disable_heap ;;
-        status) show_status ;;
-        *)
-            echo "Usage: ujust bc250-unified-heap enable|disable|status" >&2
             exit 1
             ;;
     esac

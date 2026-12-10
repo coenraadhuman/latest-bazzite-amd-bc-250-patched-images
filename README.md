@@ -16,8 +16,7 @@ What every image adds:
 - **Higher VRAM ceiling** with `ttm.pages_limit`, so games no longer crash at about 8 GB of VRAM.
 - **Hardware watchdog** that reboots the board after 60 seconds if it locks up. Turn it off with `ujust bc250-watchdog disable`.
 - **Kernel arguments applied for you** on the first boot, which reboots once by itself. Turn them off with `ujust bc250-kargs disable`.
-- **RADV unified memory heap** available but off by default, because it stops games such as Hogwarts Legacy from starting. Turn it on with `ujust bc250-unified-heap enable`.
-- **zswap with an 8 GB swap file** instead of ZRAM, so swap doesn't compete with the GPU for shared memory and memory pressure doesn't hang the board. Turn it off with `ujust bc250-zswap disable`.
+- **zswap with a swap file sized to your drive** instead of ZRAM, so swap doesn't compete with the GPU for shared memory and memory pressure doesn't hang the board. Turn it off with `ujust bc250-zswap disable`.
 
 Check them all with `ujust bc250-check`. Details and how to change each fix: [Included fixes](docs/fixes.md).
 
