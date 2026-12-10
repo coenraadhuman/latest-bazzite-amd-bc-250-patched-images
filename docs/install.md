@@ -69,6 +69,19 @@ Layered governor. The image already includes the governor. If `rpm-ostree status
 
 After cleaning up, run `ujust bc250-check`. If you set `ttm.pages_limit` or `mitigations` by hand before, the image keeps your value instead of adding its own. See [Kernel arguments applied on first boot](fixes.md#kernel-arguments-applied-on-first-boot).
 
+## After installing
+
+The image covers the BC-250 fixes, so you don't need anything else to start gaming. On my own [test machine](test-machine.md), I've only installed two things on top of it:
+
+- [Gear Lever](https://github.com/mijorus/gearlever), from the Bazaar app store, to install and update the AppImage of [SavageWindRecomp](https://github.com/Revivedx/SavageWindRecomp). It's a work-in-progress recompilation of The Legend of Zelda: Breath of the Wild and needs your own dump of the game.
+- CoolerControl, for better fan control than the board's default curve:
+
+  ```bash
+  ujust install-coolercontrol
+  ```
+
+  I set the fan curve to keep the GPU below 85 °C, where the [BC-250 docs](https://elektricm.github.io/amd-bc250-docs/hardware/cooling/#temperature-targets) say it may start to throttle, and aim to never go above 80 °C. The stock heatsink is made for rack airflow, so it [needs active cooling](https://elektricm.github.io/amd-bc250-docs/hardware/cooling/#stock-configuration) on a desk.
+
 ## Updates
 
 New images are published shortly after each Bazzite stable release. Your system downloads them in the background and switches to them on the next reboot, like any Bazzite system. Every update is checked against this repository's signing key.
