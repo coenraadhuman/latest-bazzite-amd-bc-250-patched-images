@@ -1,5 +1,6 @@
 #!/usr/bin/bash
 set -uo pipefail
+source /usr/libexec/bc250-lib
 
 action="${1:-status}"
 config_dir="${XDG_CONFIG_HOME:-${HOME}/.config}"
@@ -12,18 +13,6 @@ cecd_config="${cecd_config_dir}/98-bazzite-cec-mode.toml"
 units=(cecd.service steamos-manager-configure-cecd.service)
 bus_name="com.steampowered.CecDaemon1"
 interface="com.steampowered.CecDaemon1.CecDevice1"
-
-gpu_cec_device() {
-    local device
-    for device in /dev/cec*; do
-        [[ -e "${device}" ]] || continue
-        if cec-ctl -d "${device}" 2>/dev/null | grep -q 'Driver Name *: amdgpu'; then
-            echo "${device}"
-            return 0
-        fi
-    done
-    return 1
-}
 
 adapter_name() {
     cec-ctl -d "$1" 2>/dev/null | sed -n 's/^\s*Adapter Name\s*: //p'
@@ -88,7 +77,7 @@ wake_tv() {
 
 start_session() {
     local device hotplug="${1:-}"
-    if [[ -f "${disabled_file}" || -f "${system_disabled_file}" ]]; then
+    if is_disabled; then
         echo "bc250-cec is turned off"
         return 0
     fi
@@ -114,7 +103,7 @@ start_session() {
 
 show_status() {
     local device
-    if [[ -f "${disabled_file}" || -f "${system_disabled_file}" ]]; then
+    if is_disabled; then
         echo "bc250-cec: disabled"
     else
         echo "bc250-cec: enabled"
@@ -128,6 +117,27 @@ show_status() {
     echo "cecd: $(systemctl --user is-active cecd.service 2>/dev/null)"
 }
 
+is_disabled() {
+    [[ -f "${disabled_file}" || -f "${system_disabled_file}" ]]
+}
+
+check() {
+    local device=""
+    device="$(gpu_cec_device)"
+    if is_disabled; then
+        off "HDMI-CEC" "ujust bc250-cec disable"
+    elif [[ -z "${device}" ]]; then
+        ok "HDMI-CEC: no CEC device, it needs a DisplayPort to HDMI adapter that passes CEC through"
+    elif ! systemctl --user is-active --quiet cecd.service; then
+        warn "HDMI-CEC: ${device} found but cecd isn't running. See: ujust bc250-cec status"
+    elif ! grep -q '^CEC_MODE=native' /etc/default/cec-control 2>/dev/null; then
+        warn "HDMI-CEC: cecd runs, but CEC_MODE in /etc/default/cec-control isn't native. See: ujust bc250-cec status"
+    else
+        ok "HDMI-CEC: on through ${device}"
+    fi
+    check_result
+}
+
 case "${action}" in
     session)
         start_session
@@ -136,22 +146,20 @@ case "${action}" in
         start_session hotplug
         ;;
     enable)
+        sudo /usr/libexec/bc250-cec-setup enable
         rm -f "${disabled_file}" "${configured_file}"
         systemctl --user start bc250-cec.service
         show_status
         ;;
     disable)
+        sudo /usr/libexec/bc250-cec-setup disable
         mkdir -p "${state_dir}"
         touch "${disabled_file}"
         systemctl --user disable --now "${units[@]}" >/dev/null 2>&1
         systemctl --user mask "${units[@]}" >/dev/null 2>&1
         echo "HDMI-CEC is off and stays off."
         ;;
-    status)
-        show_status
-        ;;
-    *)
-        echo "Usage: bc250-cec session|hotplug|enable|disable|status" >&2
-        exit 1
-        ;;
+    status) show_status ;;
+    check) check ;;
+    *) usage "enable|disable|status" ;;
 esac

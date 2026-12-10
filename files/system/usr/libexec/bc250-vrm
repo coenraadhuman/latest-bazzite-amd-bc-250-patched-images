@@ -1,0 +1,62 @@
+#!/usr/bin/bash
+set -euo pipefail
+source /usr/libexec/bc250-lib
+
+override="/etc/modprobe.d/bc250-vrm.conf"
+
+show_sensors() {
+    sensors 'bc250_vrm-*' 2>/dev/null || true
+}
+
+show_status() {
+    if [[ -f "${override}" ]]; then
+        echo "bc250-vrm: disabled"
+    else
+        echo "bc250-vrm: enabled"
+    fi
+    if module_loaded bc250_vrm; then
+        echo "Driver: loaded"
+        show_sensors
+    else
+        echo "Driver: not loaded"
+    fi
+}
+
+check() {
+    if [[ -f "${override}" ]]; then
+        off "VRM sensors" "ujust bc250-vrm disable"
+    elif module_loaded bc250_vrm; then
+        ok "VRM sensors: bc250_vrm loaded"
+    else
+        fail "VRM sensors: bc250_vrm not loaded"
+    fi
+    check_result
+}
+
+enable_vrm() {
+    if ! modinfo bc250_vrm >/dev/null 2>&1; then
+        echo "This image has no bc250_vrm driver for kernel $(uname -r)." >&2
+        exit 1
+    fi
+    rm -f "${override}"
+    modprobe bc250_vrm
+    echo "The VRM sensor driver is loaded, and loads at every boot."
+    show_sensors
+}
+
+disable_vrm() {
+    mkdir -p "$(dirname "${override}")"
+    printf 'blacklist bc250_vrm\n' > "${override}"
+    if module_loaded bc250_vrm; then
+        modprobe -r bc250_vrm
+    fi
+    echo "The VRM sensor driver is unloaded and stays off at boot."
+}
+
+case "${1:-status}" in
+    enable) require_root "$@"; enable_vrm ;;
+    disable) require_root "$@"; disable_vrm ;;
+    status) show_status ;;
+    check) check ;;
+    *) usage "enable|disable|status" ;;
+esac

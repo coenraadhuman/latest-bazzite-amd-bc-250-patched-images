@@ -45,13 +45,13 @@ Typos, unclear steps and outdated information are always welcome as a pull reque
 | What | Where |
 | --- | --- |
 | Files installed into the image | `files/system/`, which maps to `/` in the image |
-| Scripts that run while the image is built | `files/scripts/`, listed in the `script` module of `recipes/bc250-common.yml` |
+| Scripts that run while the image is built | `files/scripts/`, listed in the `script` module of `recipes/bc250-common.yml`. `pinned-source.sh` downloads and checks a pinned source archive |
 | Services to enable, kernel arguments, packages | `recipes/bc250-common.yml`, shared by all six images |
-| The `ujust bc250-*` command | `files/justfiles/bc250.just`, with a `[doc()]` line and `[group("bc250")]` |
-| The fix's line in `ujust bc250-check` | `files/system/usr/libexec/bc250-check` |
+| The fix itself | `files/system/usr/libexec/bc250-<name>`, with `enable`, `disable`, `status` and `check` actions. It sources `bc250-lib` for the `OK`, `WARN` and `FAIL` lines and shared lookups, and asks for `sudo` itself when an action needs root |
+| The `ujust bc250-*` command | A one-line recipe in `files/justfiles/bc250.just` that calls the script, with a `[doc()]` line and `[group("bc250")]` |
+| The fix's line in `ujust bc250-check` | The script's `check` action. Add the fix's name to the list in `files/system/usr/libexec/bc250-check` |
 | What the fix does, how to check it, how to turn it off | A section in `docs/fixes.md` |
-| The one-line summary | "What every image adds" in `README.md`, and the row in `docs/compared-with-upstream.md` |
-| Release notes | The "Included in every image" list in `scripts/generate-release-notes.py` |
+| The one-line summary | "What every image adds" in `README.md`, which the release notes copy, and the row in `docs/compared-with-upstream.md` |
 | Third-party code or files | A `NOTICE` entry with the project, licence and copyright |
 
 ## Conventions

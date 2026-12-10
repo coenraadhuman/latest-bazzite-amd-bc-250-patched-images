@@ -1,82 +1,28 @@
 #!/usr/bin/bash
 set -euo pipefail
+source /usr/libexec/bc250-lib
 
-state_dir="/etc/bc250"
-kargs_disabled_file="${state_dir}/kargs-disabled"
-applied_file="${state_dir}/kargs-applied"
-kargs_files=(/usr/lib/bootc/kargs.d/bluebuild-kargs*.toml)
 should_reboot=false
+failed=false
 
-show_progress() {
-    plymouth display-message --text="Preparing BC-250 - Please wait, this may take a while" || true
-}
-
-set_up_vram() {
+run_step() {
     local status=0
-    /usr/libexec/bc250-vram boot || status=$?
-    if (( status == 0 )); then
-        should_reboot=true
-    fi
+    "$@" || status=$?
+    case "${status}" in
+        0) should_reboot=true ;;
+        3) ;;
+        *) failed=true ;;
+    esac
 }
 
-has_key() {
-    local key="$1" karg
-    for karg in "${current_kargs[@]}"; do
-        if [[ "${karg%%=*}" == "${key}" ]]; then
-            return 0
-        fi
-    done
-    return 1
-}
-
-set_up_kargs() {
-    if [[ -f "${kargs_disabled_file}" ]]; then
-        echo "BC-250 kernel arguments are turned off, skipping"
-        return 0
-    fi
-    if [[ ! -e "${kargs_files[0]}" ]]; then
-        echo "No BC-250 kernel arguments in this image, skipping"
-        return 0
-    fi
-
-    mapfile -t image_kargs < <(grep -h '^kargs' "${kargs_files[@]}" | grep -o '"[^"]*"' | tr -d '"')
-    read -r -a current_kargs <<< "$(rpm-ostree kargs)"
-    mkdir -p "${state_dir}"
-    touch "${applied_file}"
-
-    local needed=() karg key argument
-    for karg in "${image_kargs[@]}"; do
-        key="${karg%%=*}"
-        if grep -qxF "${key}" "${applied_file}"; then
-            continue
-        fi
-        if has_key "${key}"; then
-            echo "${key}" >> "${applied_file}"
-            continue
-        fi
-        needed+=("--append-if-missing=${karg}")
-    done
-
-    if (( ${#needed[@]} == 0 )); then
-        echo "No BC-250 kernel argument changes needed"
-        return 0
-    fi
-
-    echo "Applying BC-250 kernel arguments: ${needed[*]}"
-    show_progress
-    rpm-ostree kargs "${needed[@]}"
-    for argument in "${needed[@]}"; do
-        karg="${argument#--append-if-missing=}"
-        echo "${karg%%=*}" >> "${applied_file}"
-    done
-    should_reboot=true
-}
-
-set_up_vram
-set_up_kargs
+run_step /usr/libexec/bc250-vram boot
+run_step /usr/libexec/bc250-kargs boot
 
 if [[ "${should_reboot}" == true ]]; then
     echo "Rebooting to apply the BC-250 setup"
-    show_progress
+    show_boot_progress
     systemctl reboot
+fi
+if [[ "${failed}" == true ]]; then
+    exit 1
 fi

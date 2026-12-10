@@ -1,5 +1,6 @@
 #!/usr/bin/bash
 set -euo pipefail
+source /usr/libexec/bc250-lib
 
 action="${1:-status}"
 size_arg="${2:-}"
@@ -16,6 +17,10 @@ fstab_line="${swap_file} none swap defaults,nofail 0 0"
 
 chosen_size() {
     cat "${size_file}" 2>/dev/null || echo auto
+}
+
+swap_active() {
+    swapon --show=NAME --noheadings | grep -q "$1"
 }
 
 file_bytes() {
@@ -103,11 +108,9 @@ set_up() {
             return 1
         fi
     fi
-    if ! btrfs subvolume show "${swap_dir}" >/dev/null 2>&1; then
-        btrfs subvolume create "${swap_dir}"
-    fi
+    btrfs subvolume show "${swap_dir}" >/dev/null 2>&1 || btrfs subvolume create "${swap_dir}"
     if [[ -f "${swap_file}" ]] && (( $(file_bytes) != wanted )); then
-        if ! swapon --show=NAME --noheadings | grep -qx "${swap_file}" || swapoff "${swap_file}"; then
+        if ! swap_active "^${swap_file}$" || swapoff "${swap_file}"; then
             echo "Resizing the swap file from $(( $(file_bytes) / 1048576 ))M to $(( wanted / 1048576 ))M."
             rm -f "${swap_file}"
         else
@@ -125,26 +128,22 @@ set_up() {
     else
         chcon -t swapfile_t "${swap_file}"
     fi
-    if ! grep -qF "${swap_file}" /etc/fstab; then
-        echo "${fstab_line}" >> /etc/fstab
-    fi
+    grep -qF "${swap_file}" /etc/fstab || echo "${fstab_line}" >> /etc/fstab
     mkdir -p "$(dirname "${zram_conf}")" "$(dirname "${tmpfiles_conf}")" "$(dirname "${sysctl_conf}")"
     printf '[zram0]\nzram-size = 0\n' > "${zram_conf}"
     printf 'w /sys/module/zswap/parameters/compressor - - - - lz4\nw /sys/module/zswap/parameters/max_pool_percent - - - - 25\nw /sys/module/zswap/parameters/enabled - - - - 1\n' > "${tmpfiles_conf}"
     printf 'vm.swappiness = 120\n' > "${sysctl_conf}"
     systemd-tmpfiles --create "${tmpfiles_conf}"
     sysctl -q -p "${sysctl_conf}"
-    if ! swapon --show=NAME --noheadings | grep -qx "${swap_file}"; then
-        swapon "${swap_file}"
-    fi
-    if swapon --show=NAME --noheadings | grep -qx /dev/zram0; then
+    swap_active "^${swap_file}$" || swapon "${swap_file}"
+    if swap_active '^/dev/zram0$'; then
         swapoff /dev/zram0 || true
     fi
     echo "zswap is on with a $(du -h --apparent-size "${swap_file}" | cut -f1) swap file. ZRAM is off."
 }
 
 tear_down() {
-    if swapon --show=NAME --noheadings | grep -qx "${swap_file}"; then
+    if swap_active "^${swap_file}$"; then
         swapoff "${swap_file}"
     fi
     sed -i "\|^${swap_file} |d" /etc/fstab
@@ -159,6 +158,19 @@ tear_down() {
     fi
 }
 
+check() {
+    if [[ -f "${disabled_file}" ]]; then
+        off "zswap" "ujust bc250-zswap disable"
+    elif ! swap_active "^${swap_file}$" || [[ "$(cat /sys/module/zswap/parameters/enabled 2>/dev/null)" != "Y" ]]; then
+        fail "zswap: not set up. See: journalctl -b -u bc250-zswap-setup"
+    elif swap_active zram; then
+        warn "zswap: on, but ZRAM is still active until the next reboot"
+    else
+        ok "zswap: on with $(du -h --apparent-size "${swap_file}" | cut -f1) swap file"
+    fi
+    check_result
+}
+
 case "${action}" in
     boot)
         if [[ -f "${disabled_file}" ]]; then
@@ -168,21 +180,19 @@ case "${action}" in
         set_up || exit 0
         ;;
     enable)
+        require_root "$@"
         save_size
         rm -f "${disabled_file}"
         set_up
         ;;
     disable)
+        require_root "$@"
         tear_down
         mkdir -p "${state_dir}"
         touch "${disabled_file}"
         echo "zswap and the swap file are removed, and stay off. Reboot to bring ZRAM back."
         ;;
-    status)
-        show_status
-        ;;
-    *)
-        echo "Usage: bc250-zswap boot|enable|disable|status [auto|SIZE]" >&2
-        exit 1
-        ;;
+    status) show_status ;;
+    check) check ;;
+    *) usage "enable|disable|status [auto|SIZE]" ;;
 esac

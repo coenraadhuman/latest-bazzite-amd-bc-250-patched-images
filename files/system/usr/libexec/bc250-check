@@ -1,14 +1,8 @@
 #!/usr/bin/bash
 set -uo pipefail
+source /usr/libexec/bc250-lib
 
-failures=0
-
-ok() { printf '  OK    %s\n' "$1"; }
-off() { printf '  OFF   %s (turned off: %s)\n' "$1" "$2"; }
-warn() { printf '  WARN  %s\n' "$1"; }
-fail() { printf '  FAIL  %s\n' "$1"; failures=$((failures + 1)); }
-
-module_loaded() { [[ -d "/sys/module/$1" ]]; }
+fixes=(governor vrm kargs vram zswap watchdog health-check cec no-sleep)
 
 check_image() {
     local origin
@@ -30,18 +24,7 @@ check_secure_boot() {
     fi
 }
 
-check_governor() {
-    local unit="cyan-skillfish-governor-smu.service"
-    if [[ "$(systemctl is-enabled "${unit}" 2>/dev/null)" == "masked" ]]; then
-        off "GPU governor" "ujust bc250-governor disable"
-    elif systemctl is-active --quiet "${unit}"; then
-        ok "GPU governor: running"
-    else
-        fail "GPU governor: not running. See: systemctl status ${unit}"
-    fi
-}
-
-check_sensors() {
+check_fan_sensors() {
     if module_loaded nct6683; then
         fail "Fan sensors: the old nct6683 driver is loaded. See 'Coming from manual fixes' in the install docs."
     elif module_loaded nct6687; then
@@ -49,19 +32,12 @@ check_sensors() {
     else
         fail "Fan sensors: nct6687 not loaded"
     fi
-    if [[ -f /etc/modprobe.d/bc250-vrm.conf ]]; then
-        off "VRM sensors" "ujust bc250-vrm disable"
-    elif module_loaded bc250_vrm; then
-        ok "VRM sensors: bc250_vrm loaded"
-    else
-        fail "VRM sensors: bc250_vrm not loaded"
-    fi
 }
 
 check_cpu() {
     local driver states
     driver="$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver 2>/dev/null)"
-    states="$(ls -d /sys/devices/system/cpu/cpu0/cpuidle/state* 2>/dev/null | wc -l)"
+    states="$(find /sys/devices/system/cpu/cpu0/cpuidle -maxdepth 1 -name 'state*' 2>/dev/null | wc -l)"
     if [[ -n "${driver}" ]] && (( states > 1 )); then
         ok "CPU power management: ${driver} frequency scaling, ${states} idle states"
     else
@@ -69,152 +45,21 @@ check_cpu() {
     fi
 }
 
-check_kargs() {
-    local karg
-    if [[ -f /etc/bc250/kargs-disabled ]]; then
-        off "Kernel arguments" "ujust bc250-kargs disable"
-        return
-    fi
-    read -r -a cmdline < /proc/cmdline
-    while read -r karg; do
-        if [[ " ${cmdline[*]} " == *" ${karg} "* ]]; then
-            ok "Kernel argument: ${karg}"
-        elif [[ " ${cmdline[*]} " == *" ${karg%%=*}="* ]]; then
-            ok "Kernel argument: ${karg%%=*} set to your own value"
-        elif grep -qxF "${karg%%=*}" /etc/bc250/kargs-applied 2>/dev/null; then
-            off "Kernel argument: ${karg}" "removed with rpm-ostree kargs"
-        else
-            fail "Kernel argument: ${karg} not active"
-        fi
-    done < <(grep -h '^kargs' /usr/lib/bootc/kargs.d/bluebuild-kargs*.toml 2>/dev/null | grep -o '"[^"]*"' | tr -d '"')
-}
-
-check_vram() {
-    local file mb="" wanted tries
-    wanted="$(cat /etc/bc250/vram-split 2>/dev/null || echo 6144)"
-    tries="$(cut -d' ' -f1 /etc/bc250/vram-attempts 2>/dev/null || echo 0)"
-    for file in /sys/class/drm/card*/device/mem_info_vram_total; do
-        [[ -r "${file}" ]] && mb=$(( $(cat "${file}") / 1024 / 1024 )) && break
+check_fixes() {
+    local fix
+    for fix in "${fixes[@]}"; do
+        "/usr/libexec/bc250-${fix}" check || failures=$(( failures + 1 ))
     done
-    if [[ -z "${mb}" ]]; then
-        fail "VRAM split: unknown, the GPU driver isn't loaded"
-    elif [[ "${wanted}" == "bios" ]]; then
-        ok "VRAM split: ${mb} MB, set in the BIOS menu"
-    elif [[ "${mb}" == "${wanted}" ]]; then
-        ok "VRAM split: ${mb} MB"
-    elif [[ "${tries}" == "gave-up" ]]; then
-        fail "VRAM split: ${mb} MB instead of ${wanted} MB, setting it didn't take effect. See: ujust bc250-vram status"
-    else
-        warn "VRAM split: ${mb} MB instead of ${wanted} MB. See: ujust bc250-vram status"
-    fi
-}
-
-check_vram_size() {
-    local file mb="" fix="ujust bc250-vram recommended, or set 6 GB in the BIOS menu on a modded BIOS"
-    for file in /sys/class/drm/card*/device/mem_info_vram_total; do
-        [[ -r "${file}" ]] && mb=$(( $(cat "${file}") / 1024 / 1024 )) && break
-    done
-    [[ "$(cat /etc/bc250/vram-split 2>/dev/null)" == "bios" ]] && fix="set 6 GB in the BIOS menu"
-    if [[ -n "${mb}" ]] && (( mb < 4096 )); then
-        warn "VRAM split: ${mb} MB is small, heavy games such as Hogwarts Legacy can crash Game Mode. Fix: ${fix}"
-    fi
-    if journalctl -k -b 0 -q --no-pager -g 'Failed to pin framebuffer' >/dev/null 2>&1 ||
-        journalctl -k -b -1 -q --no-pager -g 'Failed to pin framebuffer' >/dev/null 2>&1; then
-        warn "Game Mode crashed because the fixed VRAM was full (Failed to pin framebuffer). Fix: ${fix}"
-    fi
-}
-
-check_health() {
-    local result
-    result="$(systemctl is-active greenboot-healthcheck.service 2>/dev/null)"
-    if [[ -f /etc/bc250/health-check-disabled ]]; then
-        off "GPU health check" "ujust bc250-health-check disable"
-    elif [[ ! -f /usr/lib/greenboot/check/required.d/50_bc250_gpu.sh ]]; then
-        fail "GPU health check: missing from the image"
-    elif [[ "${result}" == "failed" ]]; then
-        fail "Boot health check: failed. See: journalctl -b -u greenboot-healthcheck"
-    else
-        ok "GPU health check: on, this boot ${result}"
-    fi
-}
-
-check_swap() {
-    if [[ -f /etc/bc250/zswap-disabled ]]; then
-        off "zswap" "ujust bc250-zswap disable"
-        return
-    fi
-    local zswap
-    zswap="$(cat /sys/module/zswap/parameters/enabled 2>/dev/null)"
-    if swapon --show=NAME --noheadings | grep -qx /var/swap/swapfile && [[ "${zswap}" == "Y" ]]; then
-        if swapon --show=NAME --noheadings | grep -q zram; then
-            warn "zswap: on, but ZRAM is still active until the next reboot"
-        else
-            ok "zswap: on with $(du -h --apparent-size /var/swap/swapfile | cut -f1) swap file"
-        fi
-    else
-        fail "zswap: not set up. See: journalctl -b -u bc250-zswap-setup"
-    fi
-}
-
-check_watchdog() {
-    local timeout
-    timeout="$(systemctl show -p RuntimeWatchdogUSec --value 2>/dev/null)"
-    if [[ -f /etc/systemd/system.conf.d/bc250-watchdog.conf ]]; then
-        off "Hardware watchdog" "ujust bc250-watchdog disable"
-    elif [[ "$(cat /proc/cmdline)" =~ (nowatchdog|modprobe\.blacklist=sp5100_tco) ]]; then
-        off "Hardware watchdog" "ujust configure-watchdog disable"
-    elif [[ "${timeout}" != "0" && -e /dev/watchdog0 ]]; then
-        ok "Hardware watchdog: armed, ${timeout}"
-    else
-        fail "Hardware watchdog: not armed (timeout ${timeout}, device $([[ -e /dev/watchdog0 ]] && echo present || echo missing))"
-    fi
-}
-
-check_cec() {
-    local config_dir="${XDG_CONFIG_HOME:-${HOME}/.config}" device="" candidate
-    for candidate in /dev/cec*; do
-        [[ -e "${candidate}" ]] || continue
-        cec-ctl -d "${candidate}" 2>/dev/null | grep -q 'Driver Name *: amdgpu' && device="${candidate}" && break
-    done
-    if [[ -f "${config_dir}/bc250/cec-disabled" || -f /etc/bc250/cec-disabled ]]; then
-        off "HDMI-CEC" "ujust bc250-cec disable"
-    elif [[ -z "${device}" ]]; then
-        ok "HDMI-CEC: no CEC device, it needs a DisplayPort to HDMI adapter that passes CEC through"
-    elif systemctl --user is-active --quiet cecd.service && grep -q '^CEC_MODE=native' /etc/default/cec-control 2>/dev/null; then
-        ok "HDMI-CEC: on through ${device}"
-    elif systemctl --user is-active --quiet cecd.service; then
-        warn "HDMI-CEC: cecd runs, but CEC_MODE in /etc/default/cec-control isn't native. See: ujust bc250-cec status"
-    else
-        warn "HDMI-CEC: ${device} found but cecd isn't running. See: ujust bc250-cec status"
-    fi
-}
-
-check_sleep() {
-    if [[ -f /etc/systemd/sleep.conf.d/bc250-no-sleep.conf ]]; then
-        off "No-sleep" "ujust bc250-no-sleep disable"
-    elif [[ "$(systemctl is-enabled suspend.target 2>/dev/null)" == "masked" ]]; then
-        ok "Sleep: blocked"
-    else
-        fail "Sleep: not blocked"
-    fi
 }
 
 echo "BC-250 checks"
 check_image
 check_secure_boot
-check_governor
-check_sensors
+check_fan_sensors
 check_cpu
-check_kargs
-check_vram
-check_vram_size
-check_swap
-check_watchdog
-check_health
-check_cec
-check_sleep
+check_fixes
 echo
-if (( failures > 0 )); then
+if ! check_result; then
     echo "${failures} check(s) failed. Details for each fix: https://github.com/coenraadhuman/latest-bazzite-amd-bc-250-patched-images/blob/main/docs/fixes.md"
     exit 1
 fi

@@ -1,0 +1,123 @@
+#!/usr/bin/bash
+set -euo pipefail
+source /usr/libexec/bc250-lib
+
+state_dir="/etc/bc250"
+disabled_file="${state_dir}/kargs-disabled"
+applied_file="${state_dir}/kargs-applied"
+mapfile -t wanted_kargs < <(image_kargs)
+read -r -a cmdline < /proc/cmdline
+
+is_active() {
+    [[ " ${cmdline[*]} " == *" $1 "* ]]
+}
+
+was_applied() {
+    grep -qxF "$1" "${applied_file}" 2>/dev/null
+}
+
+record_applied() {
+    mkdir -p "${state_dir}"
+    echo "$1" >> "${applied_file}"
+}
+
+show_status() {
+    local karg
+    if [[ -f "${disabled_file}" ]]; then
+        echo "bc250-kargs: disabled"
+    else
+        echo "bc250-kargs: enabled"
+    fi
+    for karg in "${wanted_kargs[@]}"; do
+        if is_active "${karg}"; then
+            echo "  ${karg}: active"
+        else
+            echo "  ${karg}: not active"
+        fi
+    done
+}
+
+check() {
+    local karg
+    if [[ -f "${disabled_file}" ]]; then
+        off "Kernel arguments" "ujust bc250-kargs disable"
+        return 0
+    fi
+    for karg in "${wanted_kargs[@]}"; do
+        if is_active "${karg}"; then
+            ok "Kernel argument: ${karg}"
+        elif has_karg_key "${karg%%=*}" "${cmdline[@]}"; then
+            ok "Kernel argument: ${karg%%=*} set to your own value"
+        elif was_applied "${karg%%=*}"; then
+            off "Kernel argument: ${karg}" "removed with rpm-ostree kargs"
+        else
+            fail "Kernel argument: ${karg} not active"
+        fi
+    done
+    check_result
+}
+
+boot_setup() {
+    local current needed=() karg argument
+    if [[ -f "${disabled_file}" || "${#wanted_kargs[@]}" -eq 0 ]]; then
+        exit 3
+    fi
+    read -r -a current <<< "$(rpm-ostree kargs)"
+    for karg in "${wanted_kargs[@]}"; do
+        if was_applied "${karg%%=*}"; then
+            continue
+        fi
+        if has_karg_key "${karg%%=*}" "${current[@]}"; then
+            record_applied "${karg%%=*}"
+            continue
+        fi
+        needed+=("--append-if-missing=${karg}")
+    done
+    if (( ${#needed[@]} == 0 )); then
+        echo "No BC-250 kernel argument changes needed"
+        exit 3
+    fi
+    echo "Applying BC-250 kernel arguments: ${needed[*]}"
+    show_boot_progress
+    rpm-ostree kargs "${needed[@]}"
+    for argument in "${needed[@]}"; do
+        karg="${argument#--append-if-missing=}"
+        record_applied "${karg%%=*}"
+    done
+}
+
+enable_kargs() {
+    local arguments=() karg
+    for karg in "${wanted_kargs[@]}"; do
+        if ! has_karg_key "${karg%%=*}" "${cmdline[@]}"; then
+            arguments+=("--append-if-missing=${karg}")
+        fi
+    done
+    if (( ${#arguments[@]} > 0 )); then
+        rpm-ostree kargs "${arguments[@]}"
+    fi
+    mkdir -p "${state_dir}"
+    rm -f "${disabled_file}"
+    printf '%s\n' "${wanted_kargs[@]%%=*}" > "${applied_file}"
+    echo "The BC-250 kernel arguments are on. Reboot to apply them: systemctl reboot"
+}
+
+disable_kargs() {
+    local arguments=() karg
+    for karg in "${wanted_kargs[@]}"; do
+        arguments+=("--delete-if-present=${karg}")
+    done
+    rpm-ostree kargs "${arguments[@]}"
+    mkdir -p "${state_dir}"
+    touch "${disabled_file}"
+    echo "The BC-250 kernel arguments are off and won't be added back. Reboot to apply: systemctl reboot"
+}
+
+case "${1:-status}" in
+    boot) boot_setup ;;
+    enable) require_root "$@"; enable_kargs ;;
+    disable) require_root "$@"; disable_kargs ;;
+    status) show_status ;;
+    check) check ;;
+    *) usage "enable|disable|status" ;;
+esac

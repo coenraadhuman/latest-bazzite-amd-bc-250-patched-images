@@ -1,0 +1,50 @@
+#!/usr/bin/bash
+set -euo pipefail
+source /usr/libexec/bc250-lib
+
+marker="/etc/bc250/health-check-disabled"
+
+result_this_boot() {
+    systemctl is-active greenboot-healthcheck.service 2>/dev/null || true
+}
+
+show_status() {
+    if [[ -f "${marker}" ]]; then
+        echo "bc250-health-check: disabled"
+    else
+        echo "bc250-health-check: enabled"
+    fi
+    echo "Result this boot: $(result_this_boot)"
+}
+
+check() {
+    local result
+    result="$(result_this_boot)"
+    if [[ -f "${marker}" ]]; then
+        off "GPU health check" "ujust bc250-health-check disable"
+    elif [[ ! -f /usr/lib/greenboot/check/required.d/50_bc250_gpu.sh ]]; then
+        fail "GPU health check: missing from the image"
+    elif [[ "${result}" == "failed" ]]; then
+        fail "Boot health check: failed. See: journalctl -b -u greenboot-healthcheck"
+    else
+        ok "GPU health check: on, this boot ${result}"
+    fi
+    check_result
+}
+
+case "${1:-status}" in
+    enable)
+        require_root "$@"
+        rm -f "${marker}"
+        echo "The GPU health check is on from the next boot."
+        ;;
+    disable)
+        require_root "$@"
+        mkdir -p "$(dirname "${marker}")"
+        touch "${marker}"
+        echo "The GPU health check is off. Bazzite's own health checks still run."
+        ;;
+    status) show_status ;;
+    check) check ;;
+    *) usage "enable|disable|status" ;;
+esac

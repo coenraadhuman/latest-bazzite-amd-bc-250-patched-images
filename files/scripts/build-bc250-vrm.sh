@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/pinned-source.sh"
 
 commit="67aea0d9416eec93ec058af3ff519e81af283950"
 sha256="642bdb56f2ca9b49f1a7509156e5a75bf98dcd41aff59badc347fdf8ed124728"
@@ -26,21 +27,8 @@ else
     tools+=(gcc)
 fi
 
-missing=()
-for tool in "${tools[@]}"; do
-    if ! rpm -q "${tool}" >/dev/null 2>&1; then
-        missing+=("${tool}")
-    fi
-done
-if [[ "${#missing[@]}" -gt 0 ]]; then
-    dnf5 -y install "${missing[@]}"
-fi
-
-workdir="$(mktemp -d)"
-curl -fsSL -o "${workdir}/source.tar.gz" "${url}"
-echo "${sha256}  ${workdir}/source.tar.gz" | sha256sum -c -
-tar -xzf "${workdir}/source.tar.gz" -C "${workdir}"
-source_dir="${workdir}/bc250-vrm-dkms-${commit}"
+add_build_tools "${tools[@]}"
+source_dir="$(fetch_pinned_source "${url}" "${sha256}" "bc250-vrm-dkms-${commit}")"
 
 make -C "${kernel_build}" M="${source_dir}" "${make_args[@]}" modules
 
@@ -49,7 +37,4 @@ install -D -m 0644 "${source_dir}/LICENSE" /usr/share/licenses/bc250-vrm/LICENSE
 depmod -a "${kernel}"
 modinfo -k "${kernel}" bc250_vrm
 
-rm -rf "${workdir}"
-if [[ "${#missing[@]}" -gt 0 ]]; then
-    dnf5 -y remove "${missing[@]}"
-fi
+clean_up_build "${source_dir}"

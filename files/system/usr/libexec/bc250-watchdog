@@ -1,0 +1,71 @@
+#!/usr/bin/bash
+set -euo pipefail
+source /usr/libexec/bc250-lib
+
+override="/etc/systemd/system.conf.d/bc250-watchdog.conf"
+
+bazzite_watchdog_off() {
+    [[ "$(cat /proc/cmdline)" =~ (nowatchdog|modprobe\.blacklist=sp5100_tco) ]]
+}
+
+runtime_timeout() {
+    systemctl show -p RuntimeWatchdogUSec --value 2>/dev/null || true
+}
+
+show_status() {
+    if [[ -f "${override}" ]]; then
+        echo "bc250-watchdog: disabled"
+    elif bazzite_watchdog_off; then
+        echo "bc250-watchdog: disabled by ujust configure-watchdog"
+    else
+        echo "bc250-watchdog: enabled"
+    fi
+    echo "Runtime watchdog: $(runtime_timeout)"
+    if [[ -e /dev/watchdog0 ]]; then
+        echo "Device: $(cat /sys/class/watchdog/watchdog0/identity 2>/dev/null || echo /dev/watchdog0)"
+    else
+        echo "Device: none"
+    fi
+}
+
+check() {
+    local timeout
+    timeout="$(runtime_timeout)"
+    if [[ -f "${override}" ]]; then
+        off "Hardware watchdog" "ujust bc250-watchdog disable"
+    elif bazzite_watchdog_off; then
+        off "Hardware watchdog" "ujust configure-watchdog disable"
+    elif [[ "${timeout}" != "0" && -e /dev/watchdog0 ]]; then
+        ok "Hardware watchdog: armed, ${timeout}"
+    else
+        fail "Hardware watchdog: not armed (timeout ${timeout}, device $([[ -e /dev/watchdog0 ]] && echo present || echo missing))"
+    fi
+    check_result
+}
+
+enable_watchdog() {
+    if bazzite_watchdog_off; then
+        echo "Bazzite's watchdog setting is off. Turn it on first with: ujust configure-watchdog enable" >&2
+        exit 1
+    fi
+    rm -f "${override}"
+    modprobe sp5100_tco || true
+    systemctl daemon-reexec
+    echo "The hardware watchdog is on."
+    show_status
+}
+
+disable_watchdog() {
+    mkdir -p "$(dirname "${override}")"
+    printf '[Manager]\nRuntimeWatchdogSec=0\n' > "${override}"
+    systemctl daemon-reexec
+    echo "The hardware watchdog is off and stays off at boot."
+}
+
+case "${1:-status}" in
+    enable) require_root "$@"; enable_watchdog ;;
+    disable) require_root "$@"; disable_watchdog ;;
+    status) show_status ;;
+    check) check ;;
+    *) usage "enable|disable|status" ;;
+esac

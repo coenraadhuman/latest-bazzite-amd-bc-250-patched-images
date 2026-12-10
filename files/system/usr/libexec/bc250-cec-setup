@@ -1,5 +1,6 @@
 #!/usr/bin/bash
 set -uo pipefail
+source /usr/libexec/bc250-lib
 
 action="${1:-boot}"
 state_dir="/etc/bc250"
@@ -8,18 +9,6 @@ configured_file="${state_dir}/cec-configured"
 config_file="/etc/default/cec-control"
 dgpu_units=(cec-onboot.service cec-onsleep.service cec-onpoweroff.service)
 inputattach_units=(pulse8-cec-inputattach@.service rainshadow-cec-inputattach@.service)
-
-gpu_cec_device() {
-    local device
-    for device in /dev/cec*; do
-        [[ -e "${device}" ]] || continue
-        if cec-ctl -d "${device}" 2>/dev/null | grep -q 'Driver Name *: amdgpu'; then
-            echo "${device}"
-            return 0
-        fi
-    done
-    return 1
-}
 
 set_mode() {
     if [[ -f "${config_file}" ]] && grep -q '^CEC_MODE=' "${config_file}"; then

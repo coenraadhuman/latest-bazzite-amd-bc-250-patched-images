@@ -1,0 +1,52 @@
+#!/usr/bin/bash
+set -euo pipefail
+source /usr/libexec/bc250-lib
+
+targets=(sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target)
+sleep_override="/etc/systemd/sleep.conf.d/bc250-no-sleep.conf"
+logind_override="/etc/systemd/logind.conf.d/bc250-no-sleep.conf"
+
+show_status() {
+    local target
+    if [[ -f "${sleep_override}" ]]; then
+        echo "bc250-no-sleep: disabled, sleep is allowed"
+    else
+        echo "bc250-no-sleep: enabled, sleep is blocked"
+    fi
+    for target in "${targets[@]}"; do
+        echo "  ${target}: $(systemctl is-enabled "${target}" 2>/dev/null || true)"
+    done
+}
+
+check() {
+    if [[ -f "${sleep_override}" ]]; then
+        off "No-sleep" "ujust bc250-no-sleep disable"
+    elif [[ "$(systemctl is-enabled suspend.target 2>/dev/null || true)" == "masked" ]]; then
+        ok "Sleep: blocked"
+    else
+        fail "Sleep: not blocked"
+    fi
+    check_result
+}
+
+enable_no_sleep() {
+    rm -f "${sleep_override}" "${logind_override}"
+    systemctl mask "${targets[@]}"
+    echo "Sleep is blocked again. Reboot to apply it everywhere: systemctl reboot"
+}
+
+disable_no_sleep() {
+    mkdir -p "$(dirname "${sleep_override}")" "$(dirname "${logind_override}")"
+    printf '[Sleep]\n' > "${sleep_override}"
+    printf '[Login]\n' > "${logind_override}"
+    systemctl unmask "${targets[@]}"
+    echo "Sleep is allowed again. Reboot to apply it everywhere: systemctl reboot"
+}
+
+case "${1:-status}" in
+    enable) require_root "$@"; enable_no_sleep ;;
+    disable) require_root "$@"; disable_no_sleep ;;
+    status) show_status ;;
+    check) check ;;
+    *) usage "enable|disable|status" ;;
+esac

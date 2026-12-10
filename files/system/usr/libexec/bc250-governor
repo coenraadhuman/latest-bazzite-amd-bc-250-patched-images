@@ -1,0 +1,47 @@
+#!/usr/bin/bash
+set -euo pipefail
+source /usr/libexec/bc250-lib
+
+unit="cyan-skillfish-governor-smu.service"
+
+is_masked() {
+    [[ "$(systemctl is-enabled "${unit}" 2>/dev/null || true)" == "masked" ]]
+}
+
+show_status() {
+    if is_masked; then
+        echo "bc250-governor: disabled"
+    else
+        echo "bc250-governor: enabled"
+    fi
+    echo "Service: $(systemctl is-active "${unit}" 2>/dev/null || true)"
+}
+
+check() {
+    if is_masked; then
+        off "GPU governor" "ujust bc250-governor disable"
+    elif systemctl is-active --quiet "${unit}"; then
+        ok "GPU governor: running"
+    else
+        fail "GPU governor: not running. See: systemctl status ${unit}"
+    fi
+    check_result
+}
+
+case "${1:-status}" in
+    enable)
+        require_root "$@"
+        systemctl unmask "${unit}"
+        systemctl enable --now "${unit}"
+        echo "The GPU governor is on and starts at every boot."
+        ;;
+    disable)
+        require_root "$@"
+        systemctl disable --now "${unit}"
+        systemctl mask "${unit}"
+        echo "The GPU governor is off and stays off at boot. GPU clocks no longer scale with load."
+        ;;
+    status) show_status ;;
+    check) check ;;
+    *) usage "enable|disable|status" ;;
+esac

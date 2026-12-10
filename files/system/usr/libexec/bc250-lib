@@ -1,0 +1,73 @@
+#!/usr/bin/bash
+
+failures=0
+
+ok() { printf '  OK    %s\n' "$1"; }
+off() { printf '  OFF   %s (turned off: %s)\n' "$1" "$2"; }
+warn() { printf '  WARN  %s\n' "$1"; }
+fail() { printf '  FAIL  %s\n' "$1"; failures=$(( failures + 1 )); }
+
+check_result() {
+    (( failures == 0 ))
+}
+
+require_root() {
+    if (( EUID != 0 )); then
+        exec sudo "$0" "$@"
+    fi
+}
+
+usage() {
+    echo "Usage: ujust $(basename "$0") $1" >&2
+    exit 1
+}
+
+is_bc250() {
+    [[ "$(cat /sys/class/dmi/id/board_name 2>/dev/null)" == *"AMD BC-250"* ]]
+}
+
+module_loaded() {
+    [[ -d "/sys/module/$1" ]]
+}
+
+show_boot_progress() {
+    plymouth display-message --text="Preparing BC-250 - Please wait, this may take a while" || true
+}
+
+active_vram_mb() {
+    local file
+    for file in /sys/class/drm/card*/device/mem_info_vram_total; do
+        if [[ -r "${file}" ]]; then
+            echo $(( $(cat "${file}") / 1024 / 1024 ))
+            return 0
+        fi
+    done
+    return 1
+}
+
+gpu_cec_device() {
+    local device
+    for device in /dev/cec*; do
+        [[ -e "${device}" ]] || continue
+        if cec-ctl -d "${device}" 2>/dev/null | grep -q 'Driver Name *: amdgpu'; then
+            echo "${device}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+image_kargs() {
+    grep -h '^kargs' /usr/lib/bootc/kargs.d/bluebuild-kargs*.toml 2>/dev/null | grep -o '"[^"]*"' | tr -d '"'
+}
+
+has_karg_key() {
+    local key="$1" karg
+    shift
+    for karg in "$@"; do
+        if [[ "${karg%%=*}" == "${key}" ]]; then
+            return 0
+        fi
+    done
+    return 1
+}

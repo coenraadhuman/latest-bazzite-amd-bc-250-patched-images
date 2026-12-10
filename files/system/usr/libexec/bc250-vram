@@ -1,5 +1,6 @@
 #!/usr/bin/bash
 set -euo pipefail
+source /usr/libexec/bc250-lib
 
 memcfg="/usr/libexec/bc250-memcfg"
 state_dir="/etc/bc250"
@@ -8,23 +9,8 @@ attempts_file="${state_dir}/vram-attempts"
 recommended_mb=6144
 max_attempts=2
 
-is_bc250() {
-    [[ "$(cat /sys/class/dmi/id/board_name 2>/dev/null)" == *"AMD BC-250"* ]]
-}
-
 lockdown_on() {
     grep -q '\[\(integrity\|confidentiality\)\]' /sys/kernel/security/lockdown 2>/dev/null
-}
-
-active_mb() {
-    local file
-    for file in /sys/class/drm/card*/device/mem_info_vram_total; do
-        if [[ -r "${file}" ]]; then
-            echo $(( $(cat "${file}") / 1024 / 1024 ))
-            return 0
-        fi
-    done
-    return 1
 }
 
 choice() {
@@ -100,7 +86,7 @@ save_choice() {
 show_status() {
     local wanted
     wanted="$(choice)"
-    echo "Active VRAM split: $(active_mb || echo unknown) MB"
+    echo "Active VRAM split: $(active_vram_mb || echo unknown) MB"
     if [[ "${wanted}" == "bios" ]]; then
         echo "Chosen split: set in the BIOS menu, not managed by the image"
     else
@@ -143,7 +129,7 @@ boot_setup() {
     if [[ "${wanted}" == "bios" ]] || ! is_bc250; then
         exit 3
     fi
-    if ! current="$(active_mb)"; then
+    if ! current="$(active_vram_mb)"; then
         echo "The GPU driver isn't loaded yet, checking the VRAM split again next boot."
         exit 3
     fi
@@ -175,10 +161,36 @@ boot_setup() {
     echo "The VRAM split is set to ${wanted} MB, was ${current} MB."
 }
 
+check() {
+    local mb="" wanted fix="ujust bc250-vram recommended, or set 6 GB in the BIOS menu on a modded BIOS"
+    wanted="$(choice)"
+    [[ "${wanted}" == "bios" ]] && fix="set 6 GB in the BIOS menu"
+    if ! mb="$(active_vram_mb)"; then
+        fail "VRAM split: unknown, the GPU driver isn't loaded"
+    elif [[ "${wanted}" == "bios" ]]; then
+        ok "VRAM split: ${mb} MB, set in the BIOS menu"
+    elif [[ "${mb}" == "${wanted}" ]]; then
+        ok "VRAM split: ${mb} MB"
+    elif [[ "$(cut -d' ' -f1 "${attempts_file}" 2>/dev/null)" == "gave-up" ]]; then
+        fail "VRAM split: ${mb} MB instead of ${wanted} MB, setting it didn't take effect. See: ujust bc250-vram status"
+    else
+        warn "VRAM split: ${mb} MB instead of ${wanted} MB. See: ujust bc250-vram status"
+    fi
+    if [[ -n "${mb}" ]] && (( mb < 4096 )); then
+        warn "VRAM split: ${mb} MB is small, heavy games such as Hogwarts Legacy can crash Game Mode. Fix: ${fix}"
+    fi
+    if journalctl -k -b 0 -q --no-pager -g 'Failed to pin framebuffer' >/dev/null 2>&1 ||
+        journalctl -k -b -1 -q --no-pager -g 'Failed to pin framebuffer' >/dev/null 2>&1; then
+        warn "Game Mode crashed because the fixed VRAM was full (Failed to pin framebuffer). Fix: ${fix}"
+    fi
+    check_result
+}
+
 case "${1:-status}" in
-    status) show_status ;;
+    status) require_root "$@"; show_status ;;
+    check) check ;;
     boot) boot_setup ;;
-    bios) leave_to_bios ;;
-    recommended) set_split "${recommended_mb}" ;;
-    *) set_split "$1" ;;
+    bios) require_root "$@"; leave_to_bios ;;
+    recommended) require_root "$@"; set_split "${recommended_mb}" ;;
+    *) require_root "$@"; set_split "$1" ;;
 esac
