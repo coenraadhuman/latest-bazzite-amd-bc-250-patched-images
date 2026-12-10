@@ -1,0 +1,8 @@
+plugins = ["python", "generic"]
+files = ["**/*.py", "**/*.sh", "files/system/usr/libexec/*", "files/system/usr/lib/os-branch-select", "files/justfiles/*.just"]
+
+[sensors.ruff]
+files = ["**/*.py"]
+
+[sensors.deptry]
+files = ["**/*.py"]

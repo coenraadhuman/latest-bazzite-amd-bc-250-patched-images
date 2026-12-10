@@ -1,0 +1,7 @@
+{
+  "path": ["files", "scripts", ".github"],
+  "ignore": ["scripts/bazzite-cec-mode.just", "files/system/usr/share/bc250-acpi-fix/**", "**/__pycache__/**"],
+  "threshold": 0,
+  "minLines": 5,
+  "minTokens": 50
+}
