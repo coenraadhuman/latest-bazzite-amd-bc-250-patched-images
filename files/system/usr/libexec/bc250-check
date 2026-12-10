@@ -107,6 +107,35 @@ check_vram() {
     fi
 }
 
+check_vram_size() {
+    local file mb="" fix="ujust bc250-vram recommended, or set 6 GB in the BIOS menu on a modded BIOS"
+    for file in /sys/class/drm/card*/device/mem_info_vram_total; do
+        [[ -r "${file}" ]] && mb=$(( $(cat "${file}") / 1024 / 1024 )) && break
+    done
+    [[ "$(cat /etc/bc250/vram-split 2>/dev/null)" == "bios" ]] && fix="set 6 GB in the BIOS menu"
+    if [[ -n "${mb}" ]] && (( mb < 4096 )); then
+        warn "VRAM split: ${mb} MB is small, heavy games such as Hogwarts Legacy can crash Game Mode. Fix: ${fix}"
+    fi
+    if journalctl -k -b 0 -q --no-pager -g 'Failed to pin framebuffer' >/dev/null 2>&1 ||
+        journalctl -k -b -1 -q --no-pager -g 'Failed to pin framebuffer' >/dev/null 2>&1; then
+        warn "Game Mode crashed because the fixed VRAM was full (Failed to pin framebuffer). Fix: ${fix}"
+    fi
+}
+
+check_health() {
+    local result
+    result="$(systemctl is-active greenboot-healthcheck.service 2>/dev/null)"
+    if [[ -f /etc/bc250/health-check-disabled ]]; then
+        off "GPU health check" "ujust bc250-health-check disable"
+    elif [[ ! -f /usr/lib/greenboot/check/required.d/50_bc250_gpu.sh ]]; then
+        fail "GPU health check: missing from the image"
+    elif [[ "${result}" == "failed" ]]; then
+        fail "Boot health check: failed. See: journalctl -b -u greenboot-healthcheck"
+    else
+        ok "GPU health check: on, this boot ${result}"
+    fi
+}
+
 check_swap() {
     if [[ -f /etc/bc250/zswap-disabled ]]; then
         off "zswap" "ujust bc250-zswap disable"
@@ -157,8 +186,10 @@ check_sensors
 check_cpu
 check_kargs
 check_vram
+check_vram_size
 check_swap
 check_watchdog
+check_health
 check_sleep
 echo
 if (( failures > 0 )); then

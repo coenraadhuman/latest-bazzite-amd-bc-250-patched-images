@@ -184,6 +184,39 @@ bc250-watchdog ACTION="status":
             ;;
     esac
 
+[doc("Turn the GPU health check that rolls back a bad update on or off. It is on by default. Use: ujust bc250-health-check enable|disable|status")]
+[group("bc250")]
+bc250-health-check ACTION="status":
+    #!/usr/bin/bash
+    set -euo pipefail
+    marker="/etc/bc250/health-check-disabled"
+
+    show_status() {
+        if [[ -f "${marker}" ]]; then
+            echo "bc250-health-check: disabled"
+        else
+            echo "bc250-health-check: enabled"
+        fi
+        echo "Result this boot: $(systemctl is-active greenboot-healthcheck.service 2>/dev/null || true)"
+    }
+
+    case "{{ ACTION }}" in
+        enable)
+            sudo rm -f "${marker}"
+            echo "The GPU health check is on from the next boot."
+            ;;
+        disable)
+            sudo mkdir -p "$(dirname "${marker}")"
+            sudo touch "${marker}"
+            echo "The GPU health check is off. Bazzite's own health checks still run."
+            ;;
+        status) show_status ;;
+        *)
+            echo "Usage: ujust bc250-health-check enable|disable|status" >&2
+            exit 1
+            ;;
+    esac
+
 [doc("Turn the GPU governor that scales GPU clocks on or off. It is on by default. Use: ujust bc250-governor enable|disable|status")]
 [group("bc250")]
 bc250-governor ACTION="status":

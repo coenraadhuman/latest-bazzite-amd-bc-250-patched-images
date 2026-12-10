@@ -329,6 +329,7 @@ def render_notes(
             "  - `ttm.pages_limit=3014656`, raising the dynamic VRAM ceiling to 11.5 GB.",
             "- zswap with a swap file sized to the drive (4 to 32 GB) instead of ZRAM, set up on first boot (`ujust bc250-zswap`). Without it, ZRAM is capped at a quarter of the RAM.",
             "- Hardware watchdog that reboots the board after a 60-second lockup (`ujust bc250-watchdog`).",
+            "- GPU health check, so Bazzite rolls back an update that breaks the GPU driver (`ujust bc250-health-check`).",
             "- Steam's OS update channel stays on Stable, so it can't switch you off the BC-250 image.",
             "- Signed images for `ostree-image-signed` rebases.",
             "",

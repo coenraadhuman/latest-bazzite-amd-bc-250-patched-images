@@ -49,5 +49,5 @@ A small Raspberry Pi Pico 2 W board that gives the BC-250 a real power button. I
 These came up while reviewing the community toolkits. Each would be an opt-in `ujust bc250-*` command with a way to undo it.
 
 - **CPU overclock (`bc250_smu_oc`):** higher CPU clocks through the SMU. It needs good cooling and a stable power supply.
-- **Bluetooth ERTM (`bluetooth.disable_ertm=0`):** from [RobertoTorino/bc250-bazzite](https://github.com/RobertoTorino/bc250-bazzite/tree/main/apps/quickfix). It may help some controllers. Check it with current kernels first.
+- **Bluetooth ERTM (`bluetooth.disable_ertm=0`), not planned:** [RobertoTorino/bc250-bazzite](https://github.com/RobertoTorino/bc250-bazzite/tree/main/apps/quickfix) offers it to turn ERTM on, which sending files over Bluetooth needs. Bazzite turns ERTM off on purpose (`bluetooth.disable_ertm=1`, added by `bazzite-hardware-setup`) because Xbox Wireless controllers on older firmware often won't pair or stay connected with it on. Turning it back on would trade controller support for file transfers.
 - **Known-bad kernel guard:** warn before updating to a kernel known to break the BC-250.

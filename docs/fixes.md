@@ -10,7 +10,7 @@ Fixes are evaluated one at a time against the [AMD BC-250 guide](https://elektri
 ujust bc250-check
 ```
 
-It checks every fix below and prints one line each: `OK`, `OFF` for a fix you turned off with its `ujust` command, `WARN`, or `FAIL`. It also checks that you're on the signed BC-250 image and that Secure Boot is off. The sections below explain each fix and how to check it by hand.
+It checks every fix below and prints one line each: `OK`, `OFF` for a fix you turned off with its `ujust` command, `WARN`, or `FAIL`. It also checks that you're on the signed BC-250 image and that Secure Boot is off. It warns when the VRAM split is under 4 GB, and when Game Mode crashed in this boot or the previous one because the fixed VRAM was full. The sections below explain each fix and how to check it by hand.
 
 ## GPU frequency scaling
 
@@ -318,6 +318,36 @@ ujust bc250-watchdog enable
 ```
 
 Bazzite's own `ujust configure-watchdog disable` also keeps the image from loading the driver.
+
+## Rollback after a bad update
+
+Bazzite runs [greenboot](https://github.com/fedora-iot/greenboot-rs) at every boot, about 20 seconds in. It runs a set of health checks, and if a required check fails it reboots and tries again, up to three times. If the boots that fail follow an update, it then rolls back to the image you had before.
+
+The checks that run:
+
+- **BC-250 GPU check**, added by the image: see below.
+- **Watchdog check**, from Bazzite: a boot that the [hardware watchdog](#hardware-watchdog) caused within an hour of an update fails. A lockup right after an update then counts against the update.
+- Bazzite turns off greenboot's other two checks, which test that the update servers can be reached, so a boot without internet doesn't count as failed.
+
+Greenboot only counts boots once a check has failed. A boot that locks up before the checks run, for example a kernel that hangs early, is rebooted by the watchdog but doesn't start the count, so it won't roll back on its own. Pick the previous image in the boot menu instead.
+
+The image adds a BC-250 check: the `amdgpu` driver has to be running the GPU within three minutes of the health checks starting. It usually is within 10 seconds of power-on, so the margin is large. A new kernel that breaks the BC-250's GPU is the most likely way an update goes wrong on this board. The check sits in `/usr/lib/greenboot/check/required.d/50_bc250_gpu.sh`. It skips boards that aren't a BC-250, and boots where you turned the GPU driver off on purpose, for example with `nomodeset`.
+
+> [!NOTE]
+> The check doesn't need an update to fail. If the GPU driver doesn't start on a normal boot, greenboot still reboots up to three times. With no update to roll back, it then stops and leaves a message at login. Check `journalctl -b -u greenboot-healthcheck` to see why.
+
+Check the result of this boot:
+
+```bash
+ujust bc250-health-check status
+```
+
+Turn the BC-250 check off, or back on. Bazzite's own health checks keep running:
+
+```bash
+ujust bc250-health-check disable
+ujust bc250-health-check enable
+```
 
 ## Sleep and suspend turned off
 
