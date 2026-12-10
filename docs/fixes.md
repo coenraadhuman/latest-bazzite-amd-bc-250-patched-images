@@ -156,7 +156,13 @@ systemctl reboot
 
 The BC-250's 16 GB is split between RAM and a fixed minimum of VRAM. The stock BIOS reserves 8 GB as VRAM, which normal programs can never use. On top of the fixed split, the GPU borrows more memory as games need it, up to the [higher VRAM ceiling](#higher-vram-ceiling), and gives it back when they close. The split can only change with a reboot.
 
-The image uses a 6144 MB (6 GB) split. That leaves about 10 GB for the system and covers what the screen and heavy games need in fixed VRAM. The [BC-250 guide](https://elektricm.github.io/amd-bc250-docs/bios/vram/) also describes a 512 MB split, which leaves the most RAM free but crashes some games.
+The image uses a 6144 MB (6 GB) split, which leaves about 9.4 GB of RAM for the system.
+
+Where the 6 GB comes from:
+
+- The [BC-250 guide's VRAM page](https://elektricm.github.io/amd-bc250-docs/bios/vram/#what-vram-split-is-best) generally suggests 256 or 512 MB together with the [higher VRAM ceiling](#higher-vram-ceiling), because that leaves the most RAM for the system.
+- The same page, under [A second crash mechanism the kernel parameter does not fix](https://elektricm.github.io/amd-bc250-docs/bios/vram/#a-second-crash-mechanism-the-kernel-parameter-does-not-fix), describes Cyberpunk 2077 crashing Game Mode on a 512 MB split with `Failed to pin framebuffer`. The higher ceiling doesn't help with that. The fix it gives is a larger split: "6 GB (`UMA_SIZE 6144`) resolved it and the crash never returned". That result comes from one tester on one board.
+- On a BC-250 running these images, Hogwarts Legacy crashed the same way at 512 MB, also with the [RADV unified heap](#radv-unified-memory-heap) off, and runs at 6 GB.
 
 > [!WARNING]
 > Hogwarts Legacy doesn't work on a 512 MB split. The screen's framebuffer has to fit in the fixed VRAM, and the game fills it, so Game Mode aborts with `Failed to pin framebuffer` in the journal. With 6 GB it runs.
