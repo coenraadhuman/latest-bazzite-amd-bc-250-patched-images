@@ -16,6 +16,7 @@ What every image adds:
 - **Higher VRAM ceiling** with `ttm.pages_limit`, so games no longer crash at about 8 GB of VRAM on a small VRAM split.
 - **Hardware watchdog** that reboots the board after 60 seconds if it locks up. Turn it off with `ujust bc250-watchdog disable`.
 - **HDMI-CEC** turned on when your DisplayPort adapter passes CEC through, so the TV switches to the BC-250 and its remote controls Steam. Turn it off with `ujust bc250-cec disable`.
+- **Game Mode waits for a display** at boot, so turning the TV on after the board no longer leaves a black screen. Turn it off with `ujust bc250-display disable` to stream from a board without a display.
 - **Rollback after a bad update**: a GPU health check that makes Bazzite's greenboot go back to the previous image when an update breaks the GPU driver. Turn it off with `ujust bc250-health-check disable`.
 - **Kernel arguments applied for you** on the first boot, which reboots once by itself. Turn them off with `ujust bc250-kargs disable`.
 - **zswap with a swap file sized to your drive** instead of ZRAM, so swap doesn't compete with the GPU for shared memory and memory pressure doesn't hang the board. Turn it off with `ujust bc250-zswap disable`.

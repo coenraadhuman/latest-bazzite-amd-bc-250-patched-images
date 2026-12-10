@@ -1,0 +1,87 @@
+#!/usr/bin/bash
+set -euo pipefail
+source /usr/libexec/bc250-lib
+
+disabled_file="/etc/bc250/display-wait-disabled"
+drop_in="/usr/lib/systemd/user/gamescope-session-plus@.service.d/50-bc250-wait-for-display.conf"
+settle_seconds=5
+
+connected_displays() {
+    local status
+    for status in /sys/class/drm/card*-*/status; do
+        [[ -r "${status}" && "$(cat "${status}")" == "connected" ]] && basename "$(dirname "${status}")"
+    done
+    return 0
+}
+
+display_connected() {
+    [[ -n "$(connected_displays)" ]]
+}
+
+wait_for_display() {
+    if [[ -f "${disabled_file}" ]] || ! is_bc250 || display_connected; then
+        return 0
+    fi
+    echo "No display is connected. Game Mode starts once one is."
+    until display_connected; do
+        sleep 2
+    done
+    echo "$(connected_displays | head -n 1) connected. Starting Game Mode in ${settle_seconds} seconds."
+    sleep "${settle_seconds}"
+    prime_display
+}
+
+prime_display() {
+    local log mode
+    echo "Setting up the display once before Game Mode, so the TV shows a picture."
+    log="$(mktemp)"
+    (
+        ulimit -c 0
+        env -u DISPLAY -u WAYLAND_DISPLAY timeout 20 gamescope --backend drm -- sleep 3 >"${log}" 2>&1
+    ) 2>/dev/null || true
+    mode="$(grep -o "selecting mode .*" "${log}" | head -n 1 | cut -d' ' -f3 || true)"
+    rm -f "${log}"
+    if [[ -n "${mode}" ]]; then
+        echo "The display is set up: ${mode}"
+    else
+        echo "Setting up the display failed. Game Mode starts anyway."
+    fi
+}
+
+show_status() {
+    if [[ -f "${disabled_file}" ]]; then
+        echo "bc250-display: disabled, Game Mode starts without waiting for a display"
+    else
+        echo "bc250-display: enabled, Game Mode waits for a display at boot"
+    fi
+    echo "Connected displays: $(connected_displays | paste -sd ' ' - | sed 's/^$/none/')"
+}
+
+check() {
+    if [[ -f "${disabled_file}" ]]; then
+        off "Wait for a display" "ujust bc250-display disable"
+    elif [[ ! -f "${drop_in}" ]]; then
+        fail "Wait for a display: missing from the image"
+    else
+        ok "Wait for a display: Game Mode starts once a display is connected"
+    fi
+    check_result
+}
+
+case "${1:-status}" in
+    wait) wait_for_display ;;
+    enable)
+        require_root "$@"
+        rm -f "${disabled_file}"
+        echo "Game Mode waits for a display at boot again."
+        ;;
+    disable)
+        require_root "$@"
+        mkdir -p "$(dirname "${disabled_file}")"
+        touch "${disabled_file}"
+        echo "Game Mode starts without waiting for a display, for example to stream from a board without one."
+        ;;
+    status) show_status ;;
+    check) check ;;
+    *) usage "enable|disable|status" ;;
+esac

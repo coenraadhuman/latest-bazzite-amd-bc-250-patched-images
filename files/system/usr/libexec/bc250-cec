@@ -58,6 +58,10 @@ wait_for_cecd() {
     return 1
 }
 
+tv_is_on() {
+    cec-ctl -d "$1" --to 0 --give-device-power-status 2>/dev/null | grep -q "pwr-state: on"
+}
+
 wake_tv() {
     local path attempt
     path="$(device_path "$1")"
@@ -66,13 +70,20 @@ wake_tv() {
     for attempt in 1 2 3 4; do
         busctl --user call "${bus_name}" "${path}" "${interface}" Wake >/dev/null 2>&1 || true
         sleep 3
-        if [[ "$(busctl --user get-property "${bus_name}" "${path}" "${interface}" Active 2>/dev/null)" == "b true" ]]; then
-            echo "The TV is switched to the BC-250 after ${attempt} attempt(s)"
+        if tv_is_on "$1"; then
+            sleep 2
+            busctl --user call "${bus_name}" "${path}" "${interface}" Wake >/dev/null 2>&1 || true
+            echo "The TV is on after ${attempt} attempt(s) and is asked to switch to the BC-250"
             return 0
         fi
         sleep 5
     done
-    echo "The TV didn't switch to the BC-250" >&2
+    echo "The TV didn't turn on" >&2
+}
+
+hold_lock() {
+    exec 9>"${XDG_RUNTIME_DIR:-/tmp}/bc250-cec.lock"
+    flock -n 9
 }
 
 start_session() {
@@ -83,6 +94,10 @@ start_session() {
     fi
     if ! device="$(gpu_cec_device)"; then
         echo "No CEC device on the GPU, nothing to set up"
+        return 0
+    fi
+    if ! hold_lock; then
+        echo "The TV is already being switched to the BC-250"
         return 0
     fi
     [[ -f "${configured_file}" ]] || set_up

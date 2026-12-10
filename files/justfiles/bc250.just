@@ -28,6 +28,11 @@ bc250-health-check ACTION="status":
 bc250-cec ACTION="status":
     @/usr/libexec/bc250-cec "{{ ACTION }}"
 
+[doc("Turn waiting for a display before Game Mode starts on or off. It is on by default, so Steam starts at the TV's real resolution when the TV is turned on after the board. Turn it off to stream from a board without a display. Use: ujust bc250-display enable|disable|status")]
+[group("bc250")]
+bc250-display ACTION="status":
+    @/usr/libexec/bc250-display "{{ ACTION }}"
+
 [doc("Turn the GPU governor that scales GPU clocks on or off. It is on by default. Use: ujust bc250-governor enable|disable|status")]
 [group("bc250")]
 bc250-governor ACTION="status":

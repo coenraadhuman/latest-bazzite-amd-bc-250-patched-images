@@ -375,6 +375,25 @@ ujust bc250-cec disable
 ujust bc250-cec enable
 ```
 
+## Game Mode waits for a display
+
+If no display is connected when the board powers on, for example when the TV is off at the wall or the cable is unplugged, the TV shows a black screen with the backlight on once you connect it. Steam is running, but the first Game Mode start after the board sets up the display itself doesn't reach the TV. Turning the TV off and on, or switching inputs, doesn't fix it. Only restarting Game Mode does.
+
+The image holds Game Mode back at boot until a display is connected and waits 5 seconds for it to settle. It then sets up the display once with a short gamescope run before starting Game Mode, so Steam shows up on the TV the first time. Until then the board shows nothing, which is the same as before, because there is no display yet. A TV in standby that still shows up as connected isn't held back. The desktop isn't affected: GNOME and KDE handle a display that's connected later.
+
+Check it:
+
+```bash
+ujust bc250-display status
+```
+
+A board without a display never starts Game Mode while this is on. Turn it off if you stream from the board without a display connected, for example with Steam Remote Play or Sunshine, and back on:
+
+```bash
+ujust bc250-display disable
+ujust bc250-display enable
+```
+
 ## Sleep and suspend turned off
 
 The BC-250 can only use `s2idle`, and it often doesn't wake up from it. After sitting idle the box then looks dead until it's power-cycled. The image turns sleep off:
