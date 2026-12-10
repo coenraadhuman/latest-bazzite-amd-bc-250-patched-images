@@ -46,7 +46,7 @@ enable_vrm() {
 
 disable_vrm() {
     mkdir -p "$(dirname "${override}")"
-    printf 'blacklist bc250_vrm\n' > "${override}"
+    printf 'blacklist bc250_vrm\n' >"${override}"
     if module_loaded bc250_vrm; then
         modprobe -r bc250_vrm
     fi
@@ -54,8 +54,14 @@ disable_vrm() {
 }
 
 case "${1:-status}" in
-    enable) require_root "$@"; enable_vrm ;;
-    disable) require_root "$@"; disable_vrm ;;
+    enable)
+        require_root "$@"
+        enable_vrm
+        ;;
+    disable)
+        require_root "$@"
+        disable_vrm
+        ;;
     status) show_status ;;
     check) check ;;
     *) usage "enable|disable|status" ;;

@@ -14,7 +14,7 @@ set_mode() {
     if [[ -f "${config_file}" ]] && grep -q '^CEC_MODE=' "${config_file}"; then
         sed -i "s/^CEC_MODE=.*/CEC_MODE=$1/" "${config_file}"
     else
-        echo "CEC_MODE=$1" >> "${config_file}"
+        echo "CEC_MODE=$1" >>"${config_file}"
     fi
 }
 

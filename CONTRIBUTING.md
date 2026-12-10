@@ -57,17 +57,19 @@ Typos, unclear steps and outdated information are always welcome as a pull reque
 ## Conventions
 
 - **No comments** in any file, apart from a script's shebang line. Use clear names and small functions instead.
+- **Shell formatting** follows `shfmt --indent 4 --case-indent`: four spaces, with `case` branches indented.
 - **Bash scripts** start with `#!/usr/bin/bash` and `set -euo pipefail`, or `set -uo pipefail` when a failing command must not stop the script.
 - **Docs** are written in British English, with dates as DD-MM-YYYY. Write for the person using the board: what a fix does, how to check it and how to change it. Leave out implementation details they don't need.
 - **Settings and markers** the fixes keep on the board live in `/etc/bc250/`, or `~/.config/bc250/` for user services.
 
 ## Testing
 
-Every pull request runs a quick check in CI. It runs `bash -n` and `shellcheck` on the shell scripts, following the shared `bc250-lib` and `pinned-source.sh` they source, makes sure there are no comments, and parses the recipes, the `ujust` commands, the Python scripts and the udev rules. It also checks that the links in the docs point to files and headings that exist. Finally it runs [habit-hooks](https://github.com/habit-hooks/homebrew-tap), which looks for code smells such as duplicated code, long files and functions with too many parameters. Run `scripts/check-doc-links.py` and `habit-hooks --all` to check the same things yourself.
+Every pull request runs a quick check in CI. It runs `bash -n` and `shellcheck` on the shell scripts, following the shared `bc250-lib` and `pinned-source.sh` they source, checks their formatting with `shfmt`, makes sure there are no comments, and parses the recipes, the `ujust` commands, the Python scripts and the udev rules. It also checks that the links in the docs point to files and headings that exist. Finally it runs [habit-hooks](https://github.com/habit-hooks/homebrew-tap), which looks for code smells such as duplicated code, long files and functions with too many parameters. Run `scripts/check-doc-links.py` and `habit-hooks --all` to check the same things yourself.
 
 The images themselves aren't built for pull requests. I build them after merging, and CI checks every published image with `bootc container lint`. Before you open a pull request:
 
 - check your scripts with `bash -n`, and with `shellcheck --external-sources --source-path=SCRIPTDIR --source-path=files/system` if you have it;
+- format your scripts with `shfmt --write --indent 4 --case-indent`;
 - run your scripts on a BC-250. You can copy a script to `/tmp` on the board and run it from there, without building an image;
 - for a change to the recipes, build the image with [BlueBuild](https://blue-build.org/) and rebase a board to it, if you can.
 

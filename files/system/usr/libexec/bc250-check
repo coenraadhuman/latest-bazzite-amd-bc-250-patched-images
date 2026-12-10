@@ -38,7 +38,7 @@ check_cpu() {
     local driver states
     driver="$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver 2>/dev/null)"
     states="$(find /sys/devices/system/cpu/cpu0/cpuidle -maxdepth 1 -name 'state*' 2>/dev/null | wc -l)"
-    if [[ -n "${driver}" ]] && (( states > 1 )); then
+    if [[ -n "${driver}" ]] && ((states > 1)); then
         ok "CPU power management: ${driver} frequency scaling, ${states} idle states"
     else
         fail "CPU power management: frequency scaling or idle states missing, the ACPI tables may not have loaded"
@@ -48,7 +48,7 @@ check_cpu() {
 check_fixes() {
     local fix
     for fix in "${fixes[@]}"; do
-        "/usr/libexec/bc250-${fix}" check || failures=$(( failures + 1 ))
+        "/usr/libexec/bc250-${fix}" check || failures=$((failures + 1))
     done
 }
 

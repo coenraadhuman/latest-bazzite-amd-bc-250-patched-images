@@ -7,7 +7,7 @@ size_arg="${2:-}"
 state_dir="/etc/bc250"
 disabled_file="${state_dir}/zswap-disabled"
 size_file="${state_dir}/zswap-size"
-gib=$(( 1024 * 1024 * 1024 ))
+gib=$((1024 * 1024 * 1024))
 swap_dir="/var/swap"
 swap_file="${swap_dir}/swapfile"
 zram_conf="/etc/systemd/zram-generator.conf.d/99-bc250-zswap.conf"
@@ -29,12 +29,12 @@ file_bytes() {
 
 size_for_disk() {
     local total_gb
-    total_gb=$(( $(df --output=size -B1 /var | tail -n 1) / 1000000000 ))
-    if (( total_gb >= 400 )); then
+    total_gb=$(($(df --output=size -B1 /var | tail -n 1) / 1000000000))
+    if ((total_gb >= 400)); then
         echo 32
-    elif (( total_gb >= 200 )); then
+    elif ((total_gb >= 200)); then
         echo 16
-    elif (( total_gb >= 100 )); then
+    elif ((total_gb >= 100)); then
         echo 8
     else
         echo 4
@@ -44,16 +44,16 @@ size_for_disk() {
 wanted_bytes() {
     local chosen usable bytes
     chosen="$(chosen_size)"
-    usable=$(( $(df --output=avail -B1 /var | tail -n 1) + $(file_bytes) ))
+    usable=$(($(df --output=avail -B1 /var | tail -n 1) + $(file_bytes)))
     if [[ "${chosen}" == "auto" ]]; then
-        bytes=$(( $(size_for_disk) * gib ))
-        while (( bytes > usable / 4 && bytes > gib )); do
-            bytes=$(( bytes / 2 ))
+        bytes=$(($(size_for_disk) * gib))
+        while ((bytes > usable / 4 && bytes > gib)); do
+            bytes=$((bytes / 2))
         done
-        (( bytes <= usable / 4 )) || return 1
+        ((bytes <= usable / 4)) || return 1
     else
-        bytes=$(( $(numfmt --from=iec "${chosen}") / 1048576 * 1048576 ))
-        (( bytes > 0 && usable > bytes * 2 )) || return 1
+        bytes=$(($(numfmt --from=iec "${chosen}") / 1048576 * 1048576))
+        ((bytes > 0 && usable > bytes * 2)) || return 1
     fi
     echo "${bytes}"
 }
@@ -62,8 +62,8 @@ save_size() {
     mkdir -p "${state_dir}"
     if [[ -z "${size_arg}" || "${size_arg}" == "auto" ]]; then
         rm -f "${size_file}"
-    elif numfmt --from=iec "${size_arg}" >/dev/null 2>&1 && (( $(numfmt --from=iec "${size_arg}") >= 1048576 )); then
-        echo "${size_arg}" > "${size_file}"
+    elif numfmt --from=iec "${size_arg}" >/dev/null 2>&1 && (($(numfmt --from=iec "${size_arg}") >= 1048576)); then
+        echo "${size_arg}" >"${size_file}"
     else
         echo "Give the swap file size like 8G or 512M, or auto." >&2
         exit 1
@@ -109,9 +109,9 @@ set_up() {
         fi
     fi
     btrfs subvolume show "${swap_dir}" >/dev/null 2>&1 || btrfs subvolume create "${swap_dir}"
-    if [[ -f "${swap_file}" ]] && (( $(file_bytes) != wanted )); then
+    if [[ -f "${swap_file}" ]] && (($(file_bytes) != wanted)); then
         if ! swap_active "^${swap_file}$" || swapoff "${swap_file}"; then
-            echo "Resizing the swap file from $(( $(file_bytes) / 1048576 ))M to $(( wanted / 1048576 ))M."
+            echo "Resizing the swap file from $(($(file_bytes) / 1048576))M to $((wanted / 1048576))M."
             rm -f "${swap_file}"
         else
             echo "The swap file is in use and can't be resized now. Trying again at the next boot." >&2
@@ -119,7 +119,7 @@ set_up() {
     fi
     if [[ ! -f "${swap_file}" ]]; then
         rm -f "${swap_file}.new"
-        btrfs filesystem mkswapfile --size "$(( wanted / 1048576 ))m" "${swap_file}.new"
+        btrfs filesystem mkswapfile --size "$((wanted / 1048576))m" "${swap_file}.new"
         mv "${swap_file}.new" "${swap_file}"
     fi
     if command -v semanage >/dev/null 2>&1; then
@@ -128,11 +128,11 @@ set_up() {
     else
         chcon -t swapfile_t "${swap_file}"
     fi
-    grep -qF "${swap_file}" /etc/fstab || echo "${fstab_line}" >> /etc/fstab
+    grep -qF "${swap_file}" /etc/fstab || echo "${fstab_line}" >>/etc/fstab
     mkdir -p "$(dirname "${zram_conf}")" "$(dirname "${tmpfiles_conf}")" "$(dirname "${sysctl_conf}")"
-    printf '[zram0]\nzram-size = 0\n' > "${zram_conf}"
-    printf 'w /sys/module/zswap/parameters/compressor - - - - lz4\nw /sys/module/zswap/parameters/max_pool_percent - - - - 25\nw /sys/module/zswap/parameters/enabled - - - - 1\n' > "${tmpfiles_conf}"
-    printf 'vm.swappiness = 120\n' > "${sysctl_conf}"
+    printf '[zram0]\nzram-size = 0\n' >"${zram_conf}"
+    printf 'w /sys/module/zswap/parameters/compressor - - - - lz4\nw /sys/module/zswap/parameters/max_pool_percent - - - - 25\nw /sys/module/zswap/parameters/enabled - - - - 1\n' >"${tmpfiles_conf}"
+    printf 'vm.swappiness = 120\n' >"${sysctl_conf}"
     systemd-tmpfiles --create "${tmpfiles_conf}"
     sysctl -q -p "${sysctl_conf}"
     swap_active "^${swap_file}$" || swapon "${swap_file}"
@@ -148,7 +148,7 @@ tear_down() {
     fi
     sed -i "\|^${swap_file} |d" /etc/fstab
     rm -f "${zram_conf}" "${tmpfiles_conf}" "${sysctl_conf}"
-    echo 0 > /sys/module/zswap/parameters/enabled
+    echo 0 >/sys/module/zswap/parameters/enabled
     if command -v semanage >/dev/null 2>&1; then
         semanage fcontext -d "${swap_dir}(/.*)?" 2>/dev/null || true
     fi

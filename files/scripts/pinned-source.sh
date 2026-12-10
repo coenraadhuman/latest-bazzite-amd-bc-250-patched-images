@@ -9,7 +9,7 @@ add_build_tools() {
     for tool in "$@"; do
         rpm -q "${tool}" >/dev/null 2>&1 || build_tools_added+=("${tool}")
     done
-    if (( ${#build_tools_added[@]} > 0 )); then
+    if ((${#build_tools_added[@]} > 0)); then
         dnf5 -y install "${build_tools_added[@]}"
     fi
 }
@@ -25,7 +25,7 @@ fetch_pinned_source() {
 
 clean_up_build() {
     rm -rf "$(dirname "$1")"
-    if (( ${#build_tools_added[@]} > 0 )); then
+    if ((${#build_tools_added[@]} > 0)); then
         dnf5 -y remove "${build_tools_added[@]}"
     fi
 }

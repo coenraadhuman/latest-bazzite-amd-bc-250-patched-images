@@ -37,15 +37,21 @@ enable_no_sleep() {
 
 disable_no_sleep() {
     mkdir -p "$(dirname "${sleep_override}")" "$(dirname "${logind_override}")"
-    printf '[Sleep]\n' > "${sleep_override}"
-    printf '[Login]\n' > "${logind_override}"
+    printf '[Sleep]\n' >"${sleep_override}"
+    printf '[Login]\n' >"${logind_override}"
     systemctl unmask "${targets[@]}"
     echo "Sleep is allowed again. Reboot to apply it everywhere: systemctl reboot"
 }
 
 case "${1:-status}" in
-    enable) require_root "$@"; enable_no_sleep ;;
-    disable) require_root "$@"; disable_no_sleep ;;
+    enable)
+        require_root "$@"
+        enable_no_sleep
+        ;;
+    disable)
+        require_root "$@"
+        disable_no_sleep
+        ;;
     status) show_status ;;
     check) check ;;
     *) usage "enable|disable|status" ;;

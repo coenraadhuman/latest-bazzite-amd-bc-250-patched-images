@@ -31,7 +31,7 @@ set_up() {
             'logical_address = "playback"' \
             'suspend_tv = true' \
             'allow_standby = false' \
-            > "${cecd_config}"
+            >"${cecd_config}"
     fi
     systemctl --user unmask "${units[@]}" >/dev/null 2>&1
     systemctl --user enable "${units[@]}" >/dev/null 2>&1

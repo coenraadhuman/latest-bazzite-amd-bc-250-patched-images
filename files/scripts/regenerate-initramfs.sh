@@ -29,7 +29,7 @@ chmod 0600 "${initramfs}"
 contents="$(lsinitrd "${initramfs}")"
 for table in /usr/share/bc250-acpi-fix/*.aml; do
     name="$(basename "${table}")"
-    if ! grep -q "kernel/firmware/acpi/${name}" <<< "${contents}"; then
+    if ! grep -q "kernel/firmware/acpi/${name}" <<<"${contents}"; then
         echo "ACPI table ${name} is missing from ${initramfs}" >&2
         exit 1
     fi

@@ -6,7 +6,7 @@ state_dir="/etc/bc250"
 disabled_file="${state_dir}/kargs-disabled"
 applied_file="${state_dir}/kargs-applied"
 mapfile -t wanted_kargs < <(image_kargs)
-read -r -a cmdline < /proc/cmdline
+read -r -a cmdline </proc/cmdline
 
 is_active() {
     [[ " ${cmdline[*]} " == *" $1 "* ]]
@@ -18,7 +18,7 @@ was_applied() {
 
 record_applied() {
     mkdir -p "${state_dir}"
-    echo "$1" >> "${applied_file}"
+    echo "$1" >>"${applied_file}"
 }
 
 show_status() {
@@ -62,7 +62,7 @@ boot_setup() {
     if [[ -f "${disabled_file}" || "${#wanted_kargs[@]}" -eq 0 ]]; then
         exit 3
     fi
-    read -r -a current <<< "$(rpm-ostree kargs)"
+    read -r -a current <<<"$(rpm-ostree kargs)"
     for karg in "${wanted_kargs[@]}"; do
         if was_applied "${karg%%=*}"; then
             continue
@@ -73,7 +73,7 @@ boot_setup() {
         fi
         needed+=("--append-if-missing=${karg}")
     done
-    if (( ${#needed[@]} == 0 )); then
+    if ((${#needed[@]} == 0)); then
         echo "No BC-250 kernel argument changes needed"
         exit 3
     fi
@@ -93,12 +93,12 @@ enable_kargs() {
             arguments+=("--append-if-missing=${karg}")
         fi
     done
-    if (( ${#arguments[@]} > 0 )); then
+    if ((${#arguments[@]} > 0)); then
         rpm-ostree kargs "${arguments[@]}"
     fi
     mkdir -p "${state_dir}"
     rm -f "${disabled_file}"
-    printf '%s\n' "${wanted_kargs[@]%%=*}" > "${applied_file}"
+    printf '%s\n' "${wanted_kargs[@]%%=*}" >"${applied_file}"
     echo "The BC-250 kernel arguments are on. Reboot to apply them: systemctl reboot"
 }
 
@@ -115,8 +115,14 @@ disable_kargs() {
 
 case "${1:-status}" in
     boot) boot_setup ;;
-    enable) require_root "$@"; enable_kargs ;;
-    disable) require_root "$@"; disable_kargs ;;
+    enable)
+        require_root "$@"
+        enable_kargs
+        ;;
+    disable)
+        require_root "$@"
+        disable_kargs
+        ;;
     status) show_status ;;
     check) check ;;
     *) usage "enable|disable|status" ;;

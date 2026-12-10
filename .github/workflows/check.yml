@@ -18,10 +18,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Install just
+      - name: Install just and shfmt
         uses: taiki-e/install-action@v2
         with:
-          tool: just
+          tool: just,shfmt
 
       - name: Check shell scripts
         run: |
@@ -33,6 +33,7 @@ jobs:
             bash -n "$script"
           done
           shellcheck --external-sources --source-path=SCRIPTDIR --source-path=files/system "${scripts[@]}"
+          shfmt --diff --indent 4 --case-indent "${scripts[@]}"
 
       - name: Check for comments
         run: |

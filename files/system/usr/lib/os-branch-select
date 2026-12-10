@@ -1,10 +1,10 @@
 #!/usr/bin/bash
 
 case "${1:-}" in
-    -c|-l)
+    -c | -l)
         echo rel
         ;;
-    rel|latest|stable)
+    rel | latest | stable)
         echo "Already on the stable channel of the BC-250 image."
         ;;
     "")

@@ -5,14 +5,17 @@ failures=0
 ok() { printf '  OK    %s\n' "$1"; }
 off() { printf '  OFF   %s (turned off: %s)\n' "$1" "$2"; }
 warn() { printf '  WARN  %s\n' "$1"; }
-fail() { printf '  FAIL  %s\n' "$1"; failures=$(( failures + 1 )); }
+fail() {
+    printf '  FAIL  %s\n' "$1"
+    failures=$((failures + 1))
+}
 
 check_result() {
-    (( failures == 0 ))
+    ((failures == 0))
 }
 
 require_root() {
-    if (( EUID != 0 )); then
+    if ((EUID != 0)); then
         exec sudo "$0" "$@"
     fi
 }
@@ -38,7 +41,7 @@ active_vram_mb() {
     local file
     for file in /sys/class/drm/card*/device/mem_info_vram_total; do
         if [[ -r "${file}" ]]; then
-            echo $(( $(cat "${file}") / 1024 / 1024 ))
+            echo $(($(cat "${file}") / 1024 / 1024))
             return 0
         fi
     done

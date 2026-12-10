@@ -57,14 +57,20 @@ enable_watchdog() {
 
 disable_watchdog() {
     mkdir -p "$(dirname "${override}")"
-    printf '[Manager]\nRuntimeWatchdogSec=0\n' > "${override}"
+    printf '[Manager]\nRuntimeWatchdogSec=0\n' >"${override}"
     systemctl daemon-reexec
     echo "The hardware watchdog is off and stays off at boot."
 }
 
 case "${1:-status}" in
-    enable) require_root "$@"; enable_watchdog ;;
-    disable) require_root "$@"; disable_watchdog ;;
+    enable)
+        require_root "$@"
+        enable_watchdog
+        ;;
+    disable)
+        require_root "$@"
+        disable_watchdog
+        ;;
     status) show_status ;;
     check) check ;;
     *) usage "enable|disable|status" ;;

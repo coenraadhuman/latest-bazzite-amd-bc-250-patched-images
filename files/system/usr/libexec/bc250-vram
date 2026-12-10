@@ -17,17 +17,16 @@ choice() {
     cat "${choice_file}" 2>/dev/null || echo "${recommended_mb}"
 }
 
+has_given_up() {
+    [[ "$(cut -d' ' -f1 "${attempts_file}" 2>/dev/null)" == "gave-up" ]]
+}
+
 attempts() {
-    local count when
-    if [[ ! -f "${attempts_file}" ]]; then
-        echo 0
-        return
-    fi
-    read -r count when < "${attempts_file}"
-    if [[ "${count}" == "gave-up" ]]; then
+    local count=0 when=0
+    if has_given_up; then
         echo "${max_attempts}"
-    elif (( $(date +%s) - ${when:-0} < 86400 )); then
-        echo "${count:-0}"
+    elif [[ -f "${attempts_file}" ]] && read -r count when <"${attempts_file}" && (($(date +%s) - when < 86400)); then
+        echo "${count}"
     else
         echo 0
     fi
@@ -35,20 +34,20 @@ attempts() {
 
 give_up() {
     mkdir -p "${state_dir}"
-    echo "gave-up" > "${attempts_file}"
+    echo "gave-up" >"${attempts_file}"
 }
 
 read_block() {
     dump="$("${memcfg}")"
-    signature="$(sed -n 's/^Signature *: .*(\(.*\))$/\1/p' <<< "${dump}")"
-    clock="$(sed -n 's/^ClockSpeed=0*\([0-9]\+\)$/\1/p' <<< "${dump}")"
-    tcl="$(sed -n 's/^tCL=0*\([0-9]\+\)$/\1/p' <<< "${dump}")"
-    stored_mb="$(sed -n 's/^UMA_SIZE=0*\([0-9]\+\)$/\1/p' <<< "${dump}")"
+    signature="$(sed -n 's/^Signature *: .*(\(.*\))$/\1/p' <<<"${dump}")"
+    clock="$(sed -n 's/^ClockSpeed=0*\([0-9]\+\)$/\1/p' <<<"${dump}")"
+    tcl="$(sed -n 's/^tCL=0*\([0-9]\+\)$/\1/p' <<<"${dump}")"
+    stored_mb="$(sed -n 's/^UMA_SIZE=0*\([0-9]\+\)$/\1/p' <<<"${dump}")"
 }
 
 block_is_valid() {
     [[ "${signature}" == "ABL_SIGNATURE" || "${signature}" == "LINUX_TOOL_SIGNATURE" ]] &&
-        (( ${clock:-0} >= 450 && ${clock:-0} <= 1750 && ${tcl:-0} > 0 ))
+        ((${clock:-0} >= 450 && ${clock:-0} <= 1750 && ${tcl:-0} > 0))
 }
 
 check_access() {
@@ -79,7 +78,7 @@ write_split() {
 
 save_choice() {
     mkdir -p "${state_dir}"
-    echo "$1" > "${choice_file}"
+    echo "$1" >"${choice_file}"
     rm -f "${attempts_file}"
 }
 
@@ -95,7 +94,7 @@ show_status() {
     if is_bc250 && read_block 2>/dev/null; then
         echo "Stored in CMOS: ${stored_mb:-unknown} MB"
     fi
-    if (( $(attempts) >= max_attempts )); then
+    if (($(attempts) >= max_attempts)); then
         echo "Automatic setting gave up: the split didn't stay at ${wanted} MB."
         echo "Your BIOS menu setting may be overriding it. Set the split there, then run: ujust bc250-vram bios"
     fi
@@ -103,12 +102,12 @@ show_status() {
 
 set_split() {
     local mb="$1"
-    if [[ ! "${mb}" =~ ^[0-9]+$ ]] || (( mb < 256 || mb > 12288 )); then
+    if [[ ! "${mb}" =~ ^[0-9]+$ ]] || ((mb < 256 || mb > 12288)); then
         echo "Give the VRAM split in MB, from 256 to 12288. ${recommended_mb} is recommended." >&2
         exit 1
     fi
-    mb=$(( mb / 16 * 16 ))
-    if (( mb == 2048 )); then
+    mb=$((mb / 16 * 16))
+    if ((mb == 2048)); then
         echo "The BC-250 doesn't boot with a 2048 MB split. Pick another size." >&2
         exit 1
     fi
@@ -134,10 +133,10 @@ boot_setup() {
         exit 3
     fi
     tries="$(attempts)"
-    if (( current == wanted )); then
+    if ((current == wanted)); then
         exit 3
     fi
-    if (( tries >= max_attempts )); then
+    if ((tries >= max_attempts)); then
         give_up
         echo "The VRAM split is ${current} MB instead of ${wanted} MB, and setting it didn't take effect. Not trying again."
         exit 3
@@ -157,7 +156,7 @@ boot_setup() {
         exit 3
     fi
     write_split "${wanted}" || exit 3
-    echo "$(( tries + 1 )) $(date +%s)" > "${attempts_file}"
+    echo "$((tries + 1)) $(date +%s)" >"${attempts_file}"
     echo "The VRAM split is set to ${wanted} MB, was ${current} MB."
 }
 
@@ -171,12 +170,12 @@ check() {
         ok "VRAM split: ${mb} MB, set in the BIOS menu"
     elif [[ "${mb}" == "${wanted}" ]]; then
         ok "VRAM split: ${mb} MB"
-    elif [[ "$(cut -d' ' -f1 "${attempts_file}" 2>/dev/null)" == "gave-up" ]]; then
+    elif has_given_up; then
         fail "VRAM split: ${mb} MB instead of ${wanted} MB, setting it didn't take effect. See: ujust bc250-vram status"
     else
         warn "VRAM split: ${mb} MB instead of ${wanted} MB. See: ujust bc250-vram status"
     fi
-    if [[ -n "${mb}" ]] && (( mb < 4096 )); then
+    if [[ -n "${mb}" ]] && ((mb < 4096)); then
         warn "VRAM split: ${mb} MB is small, heavy games such as Hogwarts Legacy can crash Game Mode. Fix: ${fix}"
     fi
     if journalctl -k -b 0 -q --no-pager -g 'Failed to pin framebuffer' >/dev/null 2>&1 ||
@@ -186,11 +185,16 @@ check() {
     check_result
 }
 
-case "${1:-status}" in
-    status) require_root "$@"; show_status ;;
+action="${1:-status}"
+if [[ "${action}" != "check" && "${action}" != "boot" ]]; then
+    require_root "$@"
+fi
+
+case "${action}" in
+    status) show_status ;;
     check) check ;;
     boot) boot_setup ;;
-    bios) require_root "$@"; leave_to_bios ;;
-    recommended) require_root "$@"; set_split "${recommended_mb}" ;;
-    *) require_root "$@"; set_split "$1" ;;
+    bios) leave_to_bios ;;
+    recommended) set_split "${recommended_mb}" ;;
+    *) set_split "${action}" ;;
 esac

@@ -17,8 +17,8 @@ for _ in $(seq 180); do
     for card in /sys/class/drm/card*; do
         driver="$(readlink "${card}/device/driver" 2>/dev/null)" || continue
         vram="$(cat "${card}/device/mem_info_vram_total" 2>/dev/null || echo 0)"
-        if [[ "${driver##*/}" == "amdgpu" ]] && (( vram > 0 )); then
-            echo "The amdgpu driver is running the BC-250 GPU with $(( vram / 1048576 )) MB VRAM"
+        if [[ "${driver##*/}" == "amdgpu" ]] && ((vram > 0)); then
+            echo "The amdgpu driver is running the BC-250 GPU with $((vram / 1048576)) MB VRAM"
             exit 0
         fi
     done
