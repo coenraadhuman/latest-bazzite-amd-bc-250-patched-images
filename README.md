@@ -60,6 +60,14 @@ systemctl reboot
 > [!NOTE]
 > Full install notes, including preparing the board, coming from manual fixes and rolling back, are in [Install, update and roll back](docs/install.md).
 
+# How is it tested?
+
+Every image is built and checked in CI: the build fails if the CPU ACPI tables are missing from the initramfs, and each published image must pass `bootc container lint`.
+
+On hardware, I currently test the images on one BC-250, my own, which I use for couch gaming. When something goes wrong during a session, I note it and fix it in the next image. Until others share their results, treat every fix as tested on my board only. I hope the community will join in. My aim is for the BC-250 to work out of the box with Bazzite for anyone.
+
+My board's parts, BIOS and software are listed in [My test machine](docs/test-machine.md), along with how to share results from yours.
+
 # Documentation
 
 | Need | Read |
@@ -70,6 +78,7 @@ systemctl reboot
 | The projects this builds on | [docs/references.md](docs/references.md) |
 | Projects and ideas still being evaluated | [docs/to-look-into.md](docs/to-look-into.md) |
 | How these images differ from the 62fixolab images | [docs/compared-with-upstream.md](docs/compared-with-upstream.md) |
+| The board I test the images on, and how to share results from yours | [docs/test-machine.md](docs/test-machine.md) |
 
 # License
 
