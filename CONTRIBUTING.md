@@ -63,11 +63,11 @@ Typos, unclear steps and outdated information are always welcome as a pull reque
 
 ## Testing
 
-Every pull request runs a quick check in CI. It runs `bash -n` and `shellcheck` on the shell scripts, makes sure there are no comments, and parses the recipes, the `ujust` commands, the Python scripts and the udev rules. It also checks that the links in the docs point to files and headings that exist. Run `scripts/check-doc-links.py` to check the links yourself.
+Every pull request runs a quick check in CI. It runs `bash -n` and `shellcheck` on the shell scripts, following the shared `bc250-lib` and `pinned-source.sh` they source, makes sure there are no comments, and parses the recipes, the `ujust` commands, the Python scripts and the udev rules. It also checks that the links in the docs point to files and headings that exist. Finally it runs [habit-hooks](https://github.com/habit-hooks/homebrew-tap), which looks for code smells such as duplicated code, long files and functions with too many parameters. Run `scripts/check-doc-links.py` and `habit-hooks --all` to check the same things yourself.
 
 The images themselves aren't built for pull requests. I build them after merging, and CI checks every published image with `bootc container lint`. Before you open a pull request:
 
-- check your scripts with `bash -n`, and with `shellcheck` if you have it;
+- check your scripts with `bash -n`, and with `shellcheck --external-sources --source-path=SCRIPTDIR --source-path=files/system` if you have it;
 - run your scripts on a BC-250. You can copy a script to `/tmp` on the board and run it from there, without building an image;
 - for a change to the recipes, build the image with [BlueBuild](https://blue-build.org/) and rebase a board to it, if you can.
 

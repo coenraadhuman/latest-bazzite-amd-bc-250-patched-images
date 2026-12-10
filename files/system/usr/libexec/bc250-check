@@ -60,7 +60,7 @@ check_cpu
 check_fixes
 echo
 if ! check_result; then
-    echo "${failures} check(s) failed. Details for each fix: https://github.com/coenraadhuman/latest-bazzite-amd-bc-250-patched-images/blob/main/docs/fixes.md"
+    echo "${failures} part(s) failed their check. Details for each fix: https://github.com/coenraadhuman/latest-bazzite-amd-bc-250-patched-images/blob/main/docs/fixes.md"
     exit 1
 fi
 echo "All checks passed."

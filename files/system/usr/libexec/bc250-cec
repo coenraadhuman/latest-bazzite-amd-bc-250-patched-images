@@ -146,13 +146,13 @@ case "${action}" in
         start_session hotplug
         ;;
     enable)
-        sudo /usr/libexec/bc250-cec-setup enable
+        sudo /usr/libexec/bc250-cec-setup enable || exit 1
         rm -f "${disabled_file}" "${configured_file}"
         systemctl --user start bc250-cec.service
         show_status
         ;;
     disable)
-        sudo /usr/libexec/bc250-cec-setup disable
+        sudo /usr/libexec/bc250-cec-setup disable || exit 1
         mkdir -p "${state_dir}"
         touch "${disabled_file}"
         systemctl --user disable --now "${units[@]}" >/dev/null 2>&1

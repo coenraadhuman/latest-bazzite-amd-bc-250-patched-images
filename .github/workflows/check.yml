@@ -12,11 +12,11 @@ concurrency:
 
 jobs:
   check:
-    name: Check scripts, recipes and docs
+    name: Check scripts, recipes, docs and code smells
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v6
 
       - name: Install just
         uses: taiki-e/install-action@v2
@@ -32,7 +32,7 @@ jobs:
           for script in "${scripts[@]}"; do
             bash -n "$script"
           done
-          shellcheck --severity=warning "${scripts[@]}"
+          shellcheck --external-sources --source-path=SCRIPTDIR --source-path=files/system "${scripts[@]}"
 
       - name: Check for comments
         run: |
@@ -72,3 +72,17 @@ jobs:
 
       - name: Check links in the docs
         run: scripts/check-doc-links.py
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install habit-hooks
+        run: |
+          uv tool install "habit-hooks[python]"
+          uv tool install ruff
+          uv tool install deptry
+          uv tool dir --bin >> "$GITHUB_PATH"
+          npm install --global jscpd
+
+      - name: Check code smells with habit-hooks
+        run: habit-hooks --all
