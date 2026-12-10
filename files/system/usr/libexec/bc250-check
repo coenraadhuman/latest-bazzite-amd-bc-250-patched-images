@@ -168,6 +168,25 @@ check_watchdog() {
     fi
 }
 
+check_cec() {
+    local config_dir="${XDG_CONFIG_HOME:-${HOME}/.config}" device="" candidate
+    for candidate in /dev/cec*; do
+        [[ -e "${candidate}" ]] || continue
+        cec-ctl -d "${candidate}" 2>/dev/null | grep -q 'Driver Name *: amdgpu' && device="${candidate}" && break
+    done
+    if [[ -f "${config_dir}/bc250/cec-disabled" || -f /etc/bc250/cec-disabled ]]; then
+        off "HDMI-CEC" "ujust bc250-cec disable"
+    elif [[ -z "${device}" ]]; then
+        ok "HDMI-CEC: no CEC device, it needs a DisplayPort to HDMI adapter that passes CEC through"
+    elif systemctl --user is-active --quiet cecd.service && grep -q '^CEC_MODE=native' /etc/default/cec-control 2>/dev/null; then
+        ok "HDMI-CEC: on through ${device}"
+    elif systemctl --user is-active --quiet cecd.service; then
+        warn "HDMI-CEC: cecd runs, but CEC_MODE in /etc/default/cec-control isn't native. See: ujust bc250-cec status"
+    else
+        warn "HDMI-CEC: ${device} found but cecd isn't running. See: ujust bc250-cec status"
+    fi
+}
+
 check_sleep() {
     if [[ -f /etc/systemd/sleep.conf.d/bc250-no-sleep.conf ]]; then
         off "No-sleep" "ujust bc250-no-sleep disable"
@@ -190,6 +209,7 @@ check_vram_size
 check_swap
 check_watchdog
 check_health
+check_cec
 check_sleep
 echo
 if (( failures > 0 )); then

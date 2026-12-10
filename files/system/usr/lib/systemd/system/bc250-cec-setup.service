@@ -1,0 +1,13 @@
+[Unit]
+Description=Set the HDMI-CEC mode for an AMD BC-250 DisplayPort adapter
+After=systemd-udevd.service systemd-modules-load.service
+ConditionPathExists=!/etc/bc250/cec-disabled
+ConditionPathExists=!/etc/bc250/cec-configured
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/bc250-cec-setup boot
+
+[Install]
+WantedBy=multi-user.target

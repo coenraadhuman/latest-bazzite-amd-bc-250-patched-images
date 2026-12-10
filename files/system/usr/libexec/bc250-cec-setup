@@ -1,0 +1,90 @@
+#!/usr/bin/bash
+set -uo pipefail
+
+action="${1:-boot}"
+state_dir="/etc/bc250"
+disabled_file="${state_dir}/cec-disabled"
+configured_file="${state_dir}/cec-configured"
+config_file="/etc/default/cec-control"
+dgpu_units=(cec-onboot.service cec-onsleep.service cec-onpoweroff.service)
+inputattach_units=(pulse8-cec-inputattach@.service rainshadow-cec-inputattach@.service)
+
+gpu_cec_device() {
+    local device
+    for device in /dev/cec*; do
+        [[ -e "${device}" ]] || continue
+        if cec-ctl -d "${device}" 2>/dev/null | grep -q 'Driver Name *: amdgpu'; then
+            echo "${device}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+set_mode() {
+    if [[ -f "${config_file}" ]] && grep -q '^CEC_MODE=' "${config_file}"; then
+        sed -i "s/^CEC_MODE=.*/CEC_MODE=$1/" "${config_file}"
+    else
+        echo "CEC_MODE=$1" >> "${config_file}"
+    fi
+}
+
+reload_udev() {
+    udevadm control --reload-rules >/dev/null 2>&1 || true
+    udevadm trigger --subsystem-match=tty --action=add >/dev/null 2>&1 || true
+}
+
+use_native() {
+    set_mode native
+    systemctl disable --now "${dgpu_units[@]}" >/dev/null 2>&1 || true
+    systemctl mask "${dgpu_units[@]}" >/dev/null 2>&1 || true
+    systemctl unmask "${inputattach_units[@]}" >/dev/null 2>&1 || true
+    reload_udev
+}
+
+use_bazzite_default() {
+    set_mode dgpu
+    systemctl unmask "${dgpu_units[@]}" >/dev/null 2>&1 || true
+    systemctl stop 'pulse8-cec-inputattach@*.service' 'rainshadow-cec-inputattach@*.service' >/dev/null 2>&1 || true
+    systemctl mask "${inputattach_units[@]}" >/dev/null 2>&1 || true
+    reload_udev
+}
+
+boot_setup() {
+    local device=""
+    if [[ -f "${disabled_file}" || -f "${configured_file}" ]]; then
+        return 0
+    fi
+    for _ in $(seq 30); do
+        device="$(gpu_cec_device)" && break
+        sleep 1
+    done
+    if [[ -z "${device}" ]]; then
+        echo "No CEC device on the GPU, checking again next boot"
+        return 0
+    fi
+    use_native
+    mkdir -p "${state_dir}"
+    touch "${configured_file}"
+    echo "HDMI-CEC uses cecd for ${device}"
+}
+
+case "${action}" in
+    boot)
+        boot_setup
+        ;;
+    enable)
+        rm -f "${disabled_file}" "${configured_file}"
+        boot_setup
+        ;;
+    disable)
+        mkdir -p "${state_dir}"
+        touch "${disabled_file}"
+        rm -f "${configured_file}"
+        use_bazzite_default
+        ;;
+    *)
+        echo "Usage: bc250-cec-setup boot|enable|disable" >&2
+        exit 1
+        ;;
+esac

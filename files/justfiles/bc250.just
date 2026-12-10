@@ -217,6 +217,23 @@ bc250-health-check ACTION="status":
             ;;
     esac
 
+[doc("Turn HDMI-CEC through a DisplayPort adapter on or off. It is on by default when the adapter passes CEC through, and switches the TV to the BC-250 at login. Use: ujust bc250-cec enable|disable|status")]
+[group("bc250")]
+bc250-cec ACTION="status":
+    #!/usr/bin/bash
+    set -euo pipefail
+    case "{{ ACTION }}" in
+        enable|disable)
+            sudo /usr/libexec/bc250-cec-setup "{{ ACTION }}"
+            /usr/libexec/bc250-cec "{{ ACTION }}"
+            ;;
+        status) /usr/libexec/bc250-cec status ;;
+        *)
+            echo "Usage: ujust bc250-cec enable|disable|status" >&2
+            exit 1
+            ;;
+    esac
+
 [doc("Turn the GPU governor that scales GPU clocks on or off. It is on by default. Use: ujust bc250-governor enable|disable|status")]
 [group("bc250")]
 bc250-governor ACTION="status":

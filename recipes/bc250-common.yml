@@ -23,12 +23,16 @@ modules:
         - bc250-hardware-setup.service
         - bc250-zswap-setup.service
         - bc250-watchdog.service
+        - bc250-cec-setup.service
       masked:
         - sleep.target
         - suspend.target
         - hibernate.target
         - hybrid-sleep.target
         - suspend-then-hibernate.target
+    user:
+      enabled:
+        - bc250-cec.service
 
   - type: kargs
     kargs:

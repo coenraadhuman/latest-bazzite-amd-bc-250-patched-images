@@ -192,7 +192,7 @@ jobs:
 
           bluebuild build -v "$generated_recipe"
 
-      - name: Lint published image
+      - name: Check published image
         env:
           IMAGE_NAME: ${{ matrix.image_name }}
         run: |
@@ -201,6 +201,21 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}:latest"
           docker pull "$image"
           docker run --rm --entrypoint bootc "$image" container lint
+
+          recipe="$RUNNER_TEMP/bazzite-cec-mode.just"
+          docker run --rm --entrypoint awk "$image" '/^cec-mode ACTION/{f=1} f&&/^alias /{exit} f' /usr/share/ublue-os/just/81-bazzite-fixes.just > "$recipe" || true
+          if ! recipe_diff="$(diff -u scripts/bazzite-cec-mode.just "$recipe")"; then
+            echo "::warning title=Bazzite changed ujust cec-mode::Check that bc250-cec and bc250-cec-setup still match it, then copy the new recipe into scripts/bazzite-cec-mode.just. The diff is in the job summary."
+            echo "$recipe_diff"
+            {
+              echo "## Bazzite changed \`ujust cec-mode\` in ${IMAGE_NAME}"
+              echo
+              echo '```diff'
+              echo "$recipe_diff"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
           docker rmi "$image"
 
 

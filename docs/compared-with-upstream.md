@@ -13,6 +13,7 @@ This repository is forked from [62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Imag
 | CPU ACPI fix | Not included | Built into the initramfs |
 | Hardware watchdog | Off on Deck images | On, reboots after a 60-second lockup |
 | Rollback after a bad update | greenboot with Bazzite's checks | Also rolls back when the GPU driver doesn't start |
+| HDMI-CEC | Bazzite default (off) | On when the DisplayPort adapter passes CEC through, and the TV switches to the board after boot |
 | Sleep | Bazzite default (enabled) | Turned off |
 | IOMMU kernel argument | Not set | `amd_iommu=off` as a backup |
 | CPU mitigations | On | Off (`mitigations=off`) |

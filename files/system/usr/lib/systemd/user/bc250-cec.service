@@ -1,0 +1,11 @@
+[Unit]
+Description=Set up HDMI-CEC for the AMD BC-250 and switch the TV to it
+After=graphical-session.target cecd.service
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/bc250-cec session
+
+[Install]
+WantedBy=graphical-session.target

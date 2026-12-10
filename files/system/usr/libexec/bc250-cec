@@ -1,0 +1,135 @@
+#!/usr/bin/bash
+set -uo pipefail
+
+action="${1:-status}"
+config_dir="${XDG_CONFIG_HOME:-${HOME}/.config}"
+state_dir="${config_dir}/bc250"
+disabled_file="${state_dir}/cec-disabled"
+system_disabled_file="/etc/bc250/cec-disabled"
+configured_file="${state_dir}/cec-configured"
+cecd_config_dir="${config_dir}/cecd/config.d"
+cecd_config="${cecd_config_dir}/98-bazzite-cec-mode.toml"
+units=(cecd.service steamos-manager-configure-cecd.service)
+bus_name="com.steampowered.CecDaemon1"
+interface="com.steampowered.CecDaemon1.CecDevice1"
+
+gpu_cec_device() {
+    local device
+    for device in /dev/cec*; do
+        [[ -e "${device}" ]] || continue
+        if cec-ctl -d "${device}" 2>/dev/null | grep -q 'Driver Name *: amdgpu'; then
+            echo "${device}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+adapter_name() {
+    cec-ctl -d "$1" 2>/dev/null | sed -n 's/^\s*Adapter Name\s*: //p'
+}
+
+wake_allowed() {
+    local setting
+    setting="$(grep -h '^wake_tv' "${cecd_config_dir}"/*.toml 2>/dev/null | tail -n 1 | tr -d '[:space:]')"
+    [[ "${setting}" != "wake_tv=false" ]]
+}
+
+set_up() {
+    mkdir -p "${cecd_config_dir}" "${state_dir}"
+    if [[ ! -f "${cecd_config}" ]]; then
+        printf '%s\n' \
+            'logical_address = "playback"' \
+            'suspend_tv = true' \
+            'allow_standby = false' \
+            > "${cecd_config}"
+    fi
+    systemctl --user unmask "${units[@]}" >/dev/null 2>&1
+    systemctl --user enable "${units[@]}" >/dev/null 2>&1
+    systemctl --user start --no-block cecd.service
+    timeout 15 steamosctl set-hdmi-cec-state control-and-wake >/dev/null 2>&1 || true
+    touch "${configured_file}"
+    echo "HDMI-CEC is set up with cecd"
+}
+
+wake_tv() {
+    local path="/com/steampowered/CecDaemon1/Devices/Cec${1#/dev/cec}" attempt
+    for _ in $(seq 30); do
+        busctl --user get-property "${bus_name}" "${path}" "${interface}" Active >/dev/null 2>&1 && break
+        sleep 1
+    done
+    sleep 8
+    for attempt in 1 2 3 4; do
+        busctl --user call "${bus_name}" "${path}" "${interface}" Wake >/dev/null 2>&1 || true
+        sleep 3
+        if [[ "$(busctl --user get-property "${bus_name}" "${path}" "${interface}" Active 2>/dev/null)" == "b true" ]]; then
+            echo "The TV is switched to the BC-250 after ${attempt} attempt(s)"
+            return 0
+        fi
+        sleep 5
+    done
+    echo "The TV didn't switch to the BC-250" >&2
+}
+
+start_session() {
+    local device
+    if [[ -f "${disabled_file}" || -f "${system_disabled_file}" ]]; then
+        echo "bc250-cec is turned off"
+        return 0
+    fi
+    if ! device="$(gpu_cec_device)"; then
+        echo "No CEC device on the GPU, nothing to set up"
+        return 0
+    fi
+    [[ -f "${configured_file}" ]] || set_up
+    if ! systemctl --user is-enabled --quiet cecd.service; then
+        echo "cecd is turned off, not waking the TV"
+        return 0
+    fi
+    if wake_allowed; then
+        wake_tv "${device}"
+    else
+        echo "Waking the TV is turned off in Steam's HDMI-CEC settings"
+    fi
+}
+
+show_status() {
+    local device
+    if [[ -f "${disabled_file}" || -f "${system_disabled_file}" ]]; then
+        echo "bc250-cec: disabled"
+    else
+        echo "bc250-cec: enabled"
+    fi
+    echo "CEC mode: $(sed -n 's/^CEC_MODE=//p' /etc/default/cec-control 2>/dev/null)"
+    if device="$(gpu_cec_device)"; then
+        echo "CEC device: ${device} on $(adapter_name "${device}")"
+    else
+        echo "CEC device: none, it needs a DisplayPort to HDMI adapter that passes CEC through"
+    fi
+    echo "cecd: $(systemctl --user is-active cecd.service 2>/dev/null)"
+}
+
+case "${action}" in
+    session)
+        start_session
+        ;;
+    enable)
+        rm -f "${disabled_file}" "${configured_file}"
+        systemctl --user start bc250-cec.service
+        show_status
+        ;;
+    disable)
+        mkdir -p "${state_dir}"
+        touch "${disabled_file}"
+        systemctl --user disable --now "${units[@]}" >/dev/null 2>&1
+        systemctl --user mask "${units[@]}" >/dev/null 2>&1
+        echo "HDMI-CEC is off and stays off."
+        ;;
+    status)
+        show_status
+        ;;
+    *)
+        echo "Usage: bc250-cec session|enable|disable|status" >&2
+        exit 1
+        ;;
+esac

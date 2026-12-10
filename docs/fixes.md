@@ -349,6 +349,30 @@ ujust bc250-health-check disable
 ujust bc250-health-check enable
 ```
 
+## HDMI-CEC through a DisplayPort adapter
+
+The BC-250 only has DisplayPort, so HDMI-CEC needs a DisplayPort to HDMI adapter that passes CEC through. With such an adapter the GPU driver offers a CEC device, `/dev/cec0` on `DP-1`. Bazzite can then use Valve's `cecd` to switch the TV to the BC-250, let the TV remote control Steam, and use Steam's HDMI-CEC settings. Bazzite leaves it off by default.
+
+When the image finds a CEC device on the GPU, it turns CEC on for you, the same way `ujust cec-mode native` does. It does this once, so a later `ujust cec-mode dgpu` stays as you set it:
+
+- `bc250-cec-setup.service` sets Bazzite's CEC mode to native at boot and turns off Bazzite's older libcec services;
+- `bc250-cec.service` turns on Valve's `cecd` when you log in.
+
+It also fixes the TV not switching to the BC-250 at boot. `cecd` wakes the TV as soon as it starts, at the moment Game Mode or the desktop sets the screen mode. The DisplayPort link briefly drops for that, the CEC messages get lost, and `cecd` doesn't try again. The service asks `cecd` to wake the TV again about 10 seconds after the session starts, and tries up to four times. It doesn't wake the TV if you turned that off in Steam's HDMI-CEC settings.
+
+Check it:
+
+```bash
+ujust bc250-cec status
+```
+
+Turn it off, or back on. `disable` turns `cecd` off, puts Bazzite's CEC settings back to their defaults and stays off; `enable` sets it up again and switches the TV to the BC-250:
+
+```bash
+ujust bc250-cec disable
+ujust bc250-cec enable
+```
+
 ## Sleep and suspend turned off
 
 The BC-250 can only use `s2idle`, and it often doesn't wake up from it. After sitting idle the box then looks dead until it's power-cycled. The image turns sleep off:
