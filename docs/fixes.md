@@ -228,7 +228,7 @@ rpm-ostree kargs --replace=ttm.pages_limit=2621440
 systemctl reboot
 ```
 
-This doesn't fix every crash on a 512 MB split. If the journal shows `Failed to pin framebuffer with error -12` followed by gamescope aborting, the game filled the small fixed VRAM carve that the screen's framebuffers need. A larger VRAM split avoids that. See [A second crash mechanism](https://elektricm.github.io/amd-bc250-docs/bios/vram/#a-second-crash-mechanism-the-kernel-parameter-does-not-fix) in the guide, and the [512 MB dynamic VRAM patch](to-look-into.md#512-mb-dynamic-vram-patch) still being evaluated.
+This doesn't fix every crash on a 512 MB split. If the journal shows `Failed to pin framebuffer with error -12` followed by gamescope aborting, the game filled the small fixed VRAM carve that the screen's framebuffers need. A larger VRAM split avoids that. See [A second crash mechanism](https://elektricm.github.io/amd-bc250-docs/bios/vram/#a-second-crash-mechanism-the-kernel-parameter-does-not-fix) in the guide.
 
 ## RADV unified memory heap is left off
 

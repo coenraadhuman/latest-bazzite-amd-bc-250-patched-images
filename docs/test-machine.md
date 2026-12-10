@@ -61,7 +61,7 @@ The board's onboard Realtek RTL8111 Gigabit Ethernet works, but I don't use it. 
 
 My board sits in an [AMD BC-250 cooling case made for the ASRock board](https://www.etsy.com/listing/4405362103/amd-bc250-computer-cooling-case-asrock), which I bought on Etsy. I cool it with three ARCTIC Pro Reverse fans:
 
-- Two ARCTIC P14 Pro Reverse, 140 mm, above the heatsink. They come in a 3-pack; I use two.
+- Two ARCTIC P14 Pro Reverse, 140 mm, above the heatsink.
 - One ARCTIC P12 Pro Reverse, 120 mm, on the memory side.
 
 All three are 4-pin PWM fans, daisy-chained together and plugged into the board's single 4-pin PWM fan header. The board controls them as one fan, and the `nct6687` sensor driver reports only one fan speed for the chain. At idle it reads about 600 RPM, with the CPU at about 45 °C and the GPU at about 38 °C.
