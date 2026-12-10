@@ -89,7 +89,7 @@ check_kargs() {
 
 check_vram() {
     local file mb="" wanted tries
-    wanted="$(cat /etc/bc250/vram-split 2>/dev/null || echo 512)"
+    wanted="$(cat /etc/bc250/vram-split 2>/dev/null || echo 6144)"
     tries="$(cut -d' ' -f1 /etc/bc250/vram-attempts 2>/dev/null || echo 0)"
     for file in /sys/class/drm/card*/device/mem_info_vram_total; do
         [[ -r "${file}" ]] && mb=$(( $(cat "${file}") / 1024 / 1024 )) && break
@@ -108,12 +108,10 @@ check_vram() {
 }
 
 check_heap() {
-    if [[ -f /etc/drirc ]] && grep -q 'radv_enable_unified_heap_on_apu" value="false"' /etc/drirc; then
-        off "RADV unified heap" "ujust bc250-unified-heap disable"
-    elif [[ -f /usr/share/drirc.d/90-bc250.conf ]]; then
-        ok "RADV unified heap: on"
+    if [[ -f /etc/drirc ]] && grep -q 'radv_enable_unified_heap_on_apu" value="true"' /etc/drirc; then
+        ok "RADV unified heap: on, turned on with ujust bc250-unified-heap enable"
     else
-        fail "RADV unified heap: config missing"
+        ok "RADV unified heap: off"
     fi
 }
 

@@ -12,11 +12,11 @@ What every image adds:
 - **Sleep turned off**, because the BC-250 often doesn't wake up from it. Allow it again with `ujust bc250-no-sleep disable`.
 - **IOMMU off** with `amd_iommu=off` as a backup for the BIOS setting.
 - **CPU mitigations off** with `mitigations=off`, for more CPU performance.
-- **VRAM split set to the recommended 512 MB** on the first boot, without flashing the BIOS, and set again after a CMOS clear. Change it with `ujust bc250-vram`.
-- **Higher VRAM ceiling** with `ttm.pages_limit`, so games no longer crash at about 8 GB of VRAM on the 512 MB split.
+- **VRAM split set to 6 GB** on the first boot, without flashing the BIOS, and set again after a CMOS clear. Change it with `ujust bc250-vram`.
+- **Higher VRAM ceiling** with `ttm.pages_limit`, so games no longer crash at about 8 GB of VRAM.
 - **Hardware watchdog** that reboots the board after 60 seconds if it locks up. Turn it off with `ujust bc250-watchdog disable`.
 - **Kernel arguments applied for you** on the first boot, which reboots once by itself. Turn them off with `ujust bc250-kargs disable`.
-- **RADV unified memory heap** for every game, which helps games that crash with out-of-memory errors. Turn it off with `ujust bc250-unified-heap disable`.
+- **RADV unified memory heap** available but off by default, because it stops games such as Hogwarts Legacy from starting. Turn it on with `ujust bc250-unified-heap enable`.
 - **zswap with an 8 GB swap file** instead of ZRAM, so swap doesn't compete with the GPU for shared memory and memory pressure doesn't hang the board. Turn it off with `ujust bc250-zswap disable`.
 
 Check them all with `ujust bc250-check`. Details and how to change each fix: [Included fixes](docs/fixes.md).

@@ -184,51 +184,49 @@ bc250-watchdog ACTION="status":
             ;;
     esac
 
-[doc("Turn the RADV unified memory heap on or off. It is on by default and helps games that crash with out-of-memory errors. Use: ujust bc250-unified-heap enable|disable|status")]
+[doc("Turn the RADV unified memory heap on or off. It is off by default, because it stops some DirectX 12 games such as Hogwarts Legacy from starting. Use: ujust bc250-unified-heap enable|disable|status")]
 [group("bc250")]
 bc250-unified-heap ACTION="status":
     #!/usr/bin/bash
     set -euo pipefail
     override="/etc/drirc"
-    disabled_conf='<?xml version="1.0"?>
-    <driconf>
-        <device driver="radv">
-            <application name="Default">
-                <option name="radv_enable_unified_heap_on_apu" value="false" />
-            </application>
-        </device>
-    </driconf>'
+
+    conf() {
+        printf '%s\n' '<?xml version="1.0"?>' '<driconf>' '    <device driver="radv">' '        <application name="Default">' \
+            "            <option name=\"radv_enable_unified_heap_on_apu\" value=\"$1\" />" \
+            '        </application>' '    </device>' '</driconf>'
+    }
 
     is_ours() {
-        [[ -f "${override}" ]] && [[ "$(cat "${override}")" == "${disabled_conf}" ]]
+        [[ -f "${override}" ]] && { [[ "$(cat "${override}")" == "$(conf true)" ]] || [[ "$(cat "${override}")" == "$(conf false)" ]]; }
     }
 
     show_status() {
-        if is_ours; then
-            echo "bc250-unified-heap: disabled"
-        elif [[ -f "${override}" ]]; then
-            echo "bc250-unified-heap: enabled, unless ${override} turns it off"
-        else
+        if [[ -f "${override}" ]] && [[ "$(cat "${override}")" == "$(conf true)" ]]; then
             echo "bc250-unified-heap: enabled"
+        elif [[ -f "${override}" ]] && ! is_ours; then
+            echo "bc250-unified-heap: disabled, unless ${override} turns it on"
+        else
+            echo "bc250-unified-heap: disabled"
         fi
     }
 
     enable_heap() {
+        if [[ -f "${override}" ]] && ! is_ours; then
+            echo "${override} has your own settings. Add radv_enable_unified_heap_on_apu with value true to it instead." >&2
+            exit 1
+        fi
+        conf true | sudo tee "${override}" >/dev/null
+        echo "The unified heap is on for games started from now on."
+    }
+
+    disable_heap() {
         if is_ours; then
             sudo rm -f "${override}"
         elif [[ -f "${override}" ]]; then
             echo "${override} has your own settings. Remove radv_enable_unified_heap_on_apu from it to use the image default." >&2
             exit 1
         fi
-        echo "The unified heap is on for games started from now on."
-    }
-
-    disable_heap() {
-        if [[ -f "${override}" ]] && ! is_ours; then
-            echo "${override} has your own settings. Add radv_enable_unified_heap_on_apu with value false to it instead." >&2
-            exit 1
-        fi
-        printf '%s\n' "${disabled_conf}" | sudo tee "${override}" >/dev/null
         echo "The unified heap is off for games started from now on."
     }
 
@@ -324,7 +322,7 @@ bc250-no-sleep ACTION="status":
             ;;
     esac
 
-[doc("Show or set the VRAM split, stored in CMOS. It is 512 MB by default and set again automatically after a CMOS clear. bios leaves it to the BIOS menu. Use: ujust bc250-vram status|recommended|bios|<MB>, then reboot")]
+[doc("Show or set the VRAM split, stored in CMOS. It is 6144 MB by default and set again automatically after a CMOS clear. bios leaves it to the BIOS menu. Use: ujust bc250-vram status|recommended|bios|<MB>, then reboot")]
 [group("bc250")]
 bc250-vram SIZE="status":
     #!/usr/bin/bash

@@ -154,9 +154,14 @@ systemctl reboot
 
 ## VRAM split set on first boot
 
-The BC-250's 16 GB is split between RAM and a fixed minimum of VRAM. The stock BIOS reserves 8 GB as VRAM, which normal programs can never use. The [BC-250 guide recommends a 512 MB split](https://elektricm.github.io/amd-bc250-docs/bios/vram/): the GPU still borrows more memory as games need it, up to the [higher VRAM ceiling](#higher-vram-ceiling), and gives it back when they close.
+The BC-250's 16 GB is split between RAM and a fixed minimum of VRAM. The stock BIOS reserves 8 GB as VRAM, which normal programs can never use. On top of the fixed split, the GPU borrows more memory as games need it, up to the [higher VRAM ceiling](#higher-vram-ceiling), and gives it back when they close. The split can only change with a reboot.
 
-On its first boot, the image sets the split to 512 MB with [bc250_memcfg](https://github.com/fanoush/bc250_memcfg), which works with the stock P3.00 and P5.00 BIOS, so no BIOS flash is needed for this. The split is stored in CMOS and takes effect after the reboot that the first boot does anyway.
+The image uses a 6144 MB (6 GB) split. That leaves about 10 GB for the system and covers what the screen and heavy games need in fixed VRAM. The [BC-250 guide](https://elektricm.github.io/amd-bc250-docs/bios/vram/) also describes a 512 MB split, which leaves the most RAM free but crashes some games.
+
+> [!WARNING]
+> Hogwarts Legacy doesn't work on a 512 MB split. The screen's framebuffer has to fit in the fixed VRAM, and the game fills it, so Game Mode aborts with `Failed to pin framebuffer` in the journal. With 6 GB it runs.
+
+On its first boot, the image sets the split to 6144 MB with [bc250_memcfg](https://github.com/fanoush/bc250_memcfg), which works with the stock P3.00 and P5.00 BIOS, so no BIOS flash is needed for this. The split is stored in CMOS and takes effect after the reboot that the first boot does anyway.
 
 A CMOS clear, for example after a BIOS flash or when the battery is removed, resets the split. The image notices at the next boot, sets your split again and reboots once.
 
@@ -174,15 +179,17 @@ Check the split. "Active" is the current one, "Chosen" the one the image keeps, 
 ujust bc250-vram status
 ```
 
-Choose another split, in MB, and reboot. `recommended` chooses 512 MB. The BC-250 doesn't boot with a 2048 MB split, so that one is refused:
+Choose another split, in MB, and reboot. `recommended` chooses 6144 MB. The BC-250 doesn't boot with a 2048 MB split, so that one is refused:
 
 ```bash
-ujust bc250-vram 6144
+ujust bc250-vram 512
 ujust bc250-vram recommended
 systemctl reboot
 ```
 
-Games that crash out of Game Mode with `Failed to pin framebuffer` in the journal need a larger split, such as 6144 MB. See [A second crash mechanism](https://elektricm.github.io/amd-bc250-docs/bios/vram/#a-second-crash-mechanism-the-kernel-parameter-does-not-fix) in the guide.
+Boards set up with an earlier image keep the 512 MB split they got then. Switch them with `ujust bc250-vram recommended`.
+
+Games that crash out of Game Mode with `Failed to pin framebuffer` in the journal need a larger split. See [A second crash mechanism](https://elektricm.github.io/amd-bc250-docs/bios/vram/#a-second-crash-mechanism-the-kernel-parameter-does-not-fix) in the guide.
 
 ### Setting the split in the BIOS menu instead
 
@@ -198,7 +205,7 @@ If `ujust bc250-vram` says the memory settings in CMOS don't look valid, with th
 
 ## Higher VRAM ceiling
 
-The BC-250 shares its 16 GB between the CPU and the GPU. The BIOS VRAM split only sets the minimum VRAM; the GPU borrows more from RAM as games need it. By default the kernel caps that at about 8.25 GB, so games set to use 8 GB or more of VRAM crash on the recommended 512 MB split.
+The BC-250 shares its 16 GB between the CPU and the GPU. The BIOS VRAM split only sets the minimum VRAM; the GPU borrows more from RAM as games need it. By default the kernel caps that at about 8.25 GB, so games set to use 8 GB or more of VRAM crash on a small split such as 512 MB.
 
 The image sets `ttm.pages_limit=3014656`, which raises the ceiling to 11.5 GB (3014656 pages of 4 KB), leaving about 4.5 GB for the system. It's the value the BC-250 guide uses in its Bazzite command; the guide calls it 12 GB, but by its own formula it's 11.5 GB. Unlike a large fixed split, the memory goes back to normal RAM when the game closes. See [Solving crashes with 512 MB VRAM split](https://elektricm.github.io/amd-bc250-docs/bios/vram/#solving-crashes-with-512mb-vram-split) in the BC-250 guide.
 
@@ -215,26 +222,31 @@ rpm-ostree kargs --replace=ttm.pages_limit=2621440
 systemctl reboot
 ```
 
-This doesn't fix every 512 MB crash. If the journal shows `Failed to pin framebuffer with error -12` followed by gamescope aborting, the game filled the small fixed VRAM carve that the screen's framebuffers need. A larger VRAM split avoids that. See [A second crash mechanism](https://elektricm.github.io/amd-bc250-docs/bios/vram/#a-second-crash-mechanism-the-kernel-parameter-does-not-fix) in the guide, and the [512 MB dynamic VRAM patch](to-look-into.md#512-mb-dynamic-vram-patch) still being evaluated.
+This doesn't fix every crash on a 512 MB split. If the journal shows `Failed to pin framebuffer with error -12` followed by gamescope aborting, the game filled the small fixed VRAM carve that the screen's framebuffers need. A larger VRAM split avoids that. See [A second crash mechanism](https://elektricm.github.io/amd-bc250-docs/bios/vram/#a-second-crash-mechanism-the-kernel-parameter-does-not-fix) in the guide, and the [512 MB dynamic VRAM patch](to-look-into.md#512-mb-dynamic-vram-patch) still being evaluated.
 
 ## RADV unified memory heap
 
-On an APU like the BC-250, RADV by default reports the shared memory as two heaps: two thirds as VRAM and one third as system memory. Some games run out of VRAM in that split and crash, even though memory is free. The image turns on `radv_enable_unified_heap_on_apu` for every game, so RADV reports one heap with all of the memory. The [BC-250 guide recommends it](https://elektricm.github.io/amd-bc250-docs/drivers/radv/#memory-management) for out-of-memory crashes.
+On an APU like the BC-250, RADV by default reports the shared memory as two heaps: the fixed VRAM, and the system memory the GPU can borrow. The `radv_enable_unified_heap_on_apu` option reports one heap with all of the memory instead. The [BC-250 guide suggests it](https://elektricm.github.io/amd-bc250-docs/drivers/radv/#memory-management) for out-of-memory crashes on a small VRAM split.
 
-Mesa leaves this option off by default, and Bazzite turns it on only for Red Dead Redemption 2. If a game runs worse or behaves oddly, try it with the option off. For one game, add this Steam launch option:
+The image leaves it off, as Mesa does. Bazzite turns it on only for Red Dead Redemption 2.
+
+> [!WARNING]
+> Hogwarts Legacy doesn't start with the unified heap on. In that mode every memory type is marked as GPU memory and none is cached for the CPU, so the game's DirectX 12 layer (vkd3d-proton) can't find the memory it asks for and the game reports "out of video memory".
+
+To try it for one game, add this Steam launch option:
 
 ```bash
-radv_enable_unified_heap_on_apu=false %command%
+radv_enable_unified_heap_on_apu=true %command%
 ```
 
-The setting is in `/usr/share/drirc.d/90-bc250.conf`. Turn it off for every game, or back on. Games started afterwards use the new setting:
+Turn it on for every game, or off again. Games started afterwards use the new setting:
 
 ```bash
-ujust bc250-unified-heap disable
 ujust bc250-unified-heap enable
+ujust bc250-unified-heap disable
 ```
 
-`disable` writes `/etc/drirc`. If you already have your own `/etc/drirc`, it leaves it alone and tells you what to add.
+`enable` writes `/etc/drirc`. If you already have your own `/etc/drirc`, it leaves it alone and tells you what to add.
 
 ## zswap with a swap file
 

@@ -5,7 +5,7 @@ memcfg="/usr/libexec/bc250-memcfg"
 state_dir="/etc/bc250"
 choice_file="${state_dir}/vram-split"
 attempts_file="${state_dir}/vram-attempts"
-recommended_mb=512
+recommended_mb=6144
 max_attempts=2
 
 is_bc250() {
