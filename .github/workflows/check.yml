@@ -1,0 +1,74 @@
+name: Check pull request
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check scripts, recipes and docs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.0.2
+
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
+
+      - name: Check shell scripts
+        run: |
+          mapfile -t scripts < <(git ls-files | while read -r file; do
+            head -n 1 "$file" 2>/dev/null | grep -qE '^#!.*\b(bash|sh)\b' && echo "$file"
+          done)
+          printf '%s\n' "${scripts[@]}"
+          for script in "${scripts[@]}"; do
+            bash -n "$script"
+          done
+          shellcheck --severity=warning "${scripts[@]}"
+
+      - name: Check for comments
+        run: |
+          if git ls-files \
+            | grep -vE '\.md$|^LICENSE$|^NOTICE$|^cosign\.pub$|^scripts/bazzite-cec-mode\.just$' \
+            | xargs grep -InE '^\s*#($|[^!])'; then
+            echo "::error title=Comments found::This repository has no comments. Remove the lines above."
+            exit 1
+          fi
+
+      - name: Check YAML
+        run: |
+          python3 - <<'EOF'
+          import subprocess
+          import sys
+          import yaml
+          files = subprocess.run(["git", "ls-files", "*.yml", "*.yaml"], text=True, capture_output=True, check=True).stdout.split()
+          failed = False
+          for name in files:
+              try:
+                  with open(name, encoding="utf-8") as handle:
+                      yaml.safe_load(handle)
+              except yaml.YAMLError as error:
+                  print(f"{name}: {error}", file=sys.stderr)
+                  failed = True
+          sys.exit(1 if failed else 0)
+          EOF
+
+      - name: Check Python scripts
+        run: python3 -m py_compile scripts/*.py
+
+      - name: Check the ujust recipes
+        run: just --justfile files/justfiles/bc250.just --list
+
+      - name: Check udev rules
+        run: udevadm verify files/system/usr/lib/udev/rules.d/*.rules
+
+      - name: Check links in the docs
+        run: scripts/check-doc-links.py

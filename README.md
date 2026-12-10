@@ -79,6 +79,7 @@ My board's parts, BIOS and software are listed in [My test machine](docs/test-ma
 | Projects and ideas still being evaluated | [docs/to-look-into.md](docs/to-look-into.md) |
 | How these images differ from the 62fixolab images | [docs/compared-with-upstream.md](docs/compared-with-upstream.md) |
 | The board I test the images on, and how to share results from yours | [docs/test-machine.md](docs/test-machine.md) |
+| Share results, report a problem or add a fix | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 # License
 
