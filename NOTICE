@@ -1,5 +1,5 @@
 Bazzite AMD BC-250 Patched Images
-Copyright 2026 FixoLab
+Copyright (c) 2026 latest-bazzite-amd-bc-250-patched-images contributors
 
 This repository's original files are licensed under the MIT License unless a
 file states otherwise.
@@ -13,6 +13,10 @@ This project builds on and/or packages work from the following projects:
 - Bazzite
   https://github.com/ublue-os/bazzite
   License: Apache License 2.0
+  Vendored path:
+    scripts/bazzite-cec-mode.just (the ujust cec-mode recipe, kept as a
+    reference copy so CI can show when Bazzite changes it; not part of the
+    images)
 
 - vietsman Bazzite BC-250 patched images
   https://github.com/vietsman/bazzite-deck-patched
@@ -49,4 +53,7 @@ This project builds on and/or packages work from the following projects:
 - Latest-Bazzite-AMD-BC-250-Patched-Images (FixoLab), the project this
   repository is forked from
   https://github.com/62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Images
+  Copyright (c) 2026 FixoLab
   License: MIT License
+  Note: parts of this repository, such as the build workflows and release
+  scripts, come from this project and stay under its copyright notice.

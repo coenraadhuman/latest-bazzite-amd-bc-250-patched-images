@@ -99,12 +99,26 @@ bc250-kargs ACTION="status":
         done
     }
 
+    has_key() {
+        local current
+        for current in "${cmdline[@]}"; do
+            if [[ "${current%%=*}" == "$1" ]]; then
+                return 0
+            fi
+        done
+        return 1
+    }
+
     enable_kargs() {
         arguments=()
         for karg in "${image_kargs[@]}"; do
-            arguments+=("--append-if-missing=${karg}")
+            if ! has_key "${karg%%=*}"; then
+                arguments+=("--append-if-missing=${karg}")
+            fi
         done
-        sudo rpm-ostree kargs "${arguments[@]}"
+        if (( ${#arguments[@]} > 0 )); then
+            sudo rpm-ostree kargs "${arguments[@]}"
+        fi
         sudo mkdir -p "${state_dir}"
         sudo rm -f "${disabled_file}"
         printf '%s\n' "${image_kargs[@]%%=*}" | sudo tee "${applied_file}" >/dev/null

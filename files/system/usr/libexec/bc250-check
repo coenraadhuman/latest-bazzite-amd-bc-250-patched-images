@@ -81,6 +81,8 @@ check_kargs() {
             ok "Kernel argument: ${karg}"
         elif [[ " ${cmdline[*]} " == *" ${karg%%=*}="* ]]; then
             ok "Kernel argument: ${karg%%=*} set to your own value"
+        elif grep -qxF "${karg%%=*}" /etc/bc250/kargs-applied 2>/dev/null; then
+            off "Kernel argument: ${karg}" "removed with rpm-ostree kargs"
         else
             fail "Kernel argument: ${karg} not active"
         fi

@@ -1,6 +1,6 @@
 # Things to look into
 
-Projects and ideas that look useful for the BC-250 but are not in the images yet. Each one gets tested on the board and added on its own, if at all. Status is as of 09-12-2026.
+Projects and ideas that look useful for the BC-250 but are not in the images yet. Each one gets tested on the board and added on its own, if at all. Status is as of 10-12-2026.
 
 ## Projects
 

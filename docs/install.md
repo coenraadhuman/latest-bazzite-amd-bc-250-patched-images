@@ -11,7 +11,7 @@ These steps start from a clean install. The examples use the Deck GNOME image: r
 > Haven't installed Bazzite yet? Install a GNOME image (Bazzite GNOME, or Bazzite Deck GNOME for Game Mode). The [BC-250 guide recommends GNOME](https://elektricm.github.io/amd-bc250-docs/linux/bazzite/#gnome-recommended) as the most tested desktop, fully working with no known issues. KDE works too: its old crashes from the BC-250's faulty RDRAND instruction were fixed in recent Qt releases.
 
 > [!WARNING]
-> Turn Secure Boot off in the BIOS. The BC-250 doesn't support it, and the [AMD BC-250 guide](https://elektricm.github.io/amd-bc250-docs/troubleshooting/boot/#secure-boot) recommends keeping it disabled. The image's `bc250_vrm` sensor driver is built by this repository and isn't signed, so it won't load with Secure Boot on. Check it with `mokutil --sb-state`, which should print `SecureBoot disabled`.
+> Turn Secure Boot off in the BIOS. The BC-250 doesn't support it, and the [AMD BC-250 guide](https://elektricm.github.io/amd-bc250-docs/troubleshooting/boot/#secure-boot) recommends keeping it disabled. The image's `bc250_vrm` sensor driver is built by this repository and isn't signed, so it won't load with Secure Boot on, and the image can't set the VRAM split. Check it with `mokutil --sb-state`, which should print `SecureBoot disabled`.
 
 1. **Prepare the board.** Flash the modified BIOS, and turn IOMMU and Secure Boot off. You don't need to change the VRAM split: the image sets 6 GB on its first boot. If your modded BIOS already has a VRAM setting you'd rather use, see [Setting the split in the BIOS menu instead](fixes.md#setting-the-split-in-the-bios-menu-instead). Make sure the board has enough cooling and a PSU with enough 12 V headroom. See the [AMD BC-250 Bazzite guide](https://elektricm.github.io/amd-bc250-docs/linux/bazzite/).
 2. **Install stock Bazzite.** Download the ISO for the matching Bazzite base (GNOME recommended) from [bazzite.gg](https://bazzite.gg/) and install it as usual ([Bazzite installation guide](https://docs.bazzite.gg/General/Installation_Guide/)). Use the same desktop as the image you picked.
@@ -85,7 +85,9 @@ If an update adds a new BC-250 kernel argument, the first boot after it applies 
 
 ## Roll back
 
-If an update breaks something, boot the previous deployment:
+An update that stops the GPU driver from starting is rolled back automatically. See [Rollback after a bad update](fixes.md#rollback-after-a-bad-update).
+
+If an update breaks something else, boot the previous deployment:
 
 ```bash
 rpm-ostree rollback

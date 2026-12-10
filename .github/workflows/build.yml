@@ -17,7 +17,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   base-digests:
@@ -267,7 +267,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          release_date="$(date -u +%Y.%m.%d)"
+          release_date="$(scripts/generate-release-notes.py --owner "${{ github.repository_owner }}" --list-dates | tail -n 1)"
+          if [[ -z "$release_date" ]]; then
+            echo "No dated image tags found in GHCR" >&2
+            exit 1
+          fi
+          echo "Publishing the release for the images tagged ${release_date}"
 
           scripts/publish-release.sh \
             --date "${release_date}" \

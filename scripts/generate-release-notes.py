@@ -129,6 +129,22 @@ def fetch_package_versions(owner: str, package: str, retries: int, retry_delay: 
     raise RuntimeError("\n".join(errors))
 
 
+def bazzite_version(owner: str, package: str, digest: str, os_version: str) -> str:
+    image = f"ghcr.io/{owner}/{package}@{digest}"
+    template = '{{ index .Image.Config.Labels "org.opencontainers.image.version" }}'
+    proc = subprocess.run(
+        ["docker", "buildx", "imagetools", "inspect", image, "--format", template],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    version = proc.stdout.strip()
+    if proc.returncode == 0 and re.fullmatch(r"\d+\.\d{8}(\.\d+)?", version):
+        return version
+    print(f"Could not read the Bazzite version of {image}: {proc.stderr.strip() or version}", file=sys.stderr)
+    return f"Fedora {os_version}"
+
+
 def version_tags(version: dict) -> list[str]:
     metadata = version.get("metadata") or {}
     container = metadata.get("container") or {}
@@ -165,7 +181,7 @@ def collect_entries(owner: str, date_ymd: str, retries: int, retry_delay: int) -
                     **package,
                     "exact_tag": exact_tag,
                     "os_version": os_version,
-                    "base_version": f"F{os_version}.{date_ymd}",
+                    "base_version": bazzite_version(owner, package["name"], digest, os_version),
                     "digest": digest,
                     "created_at": version.get("created_at", ""),
                     "commit_tag": commit_tags[-1] if commit_tags else "",
@@ -326,7 +342,7 @@ def render_notes(
             "- Kernel arguments, applied automatically on first boot (`ujust bc250-kargs`):",
             "  - `amd_iommu=off` as a backup for the BIOS IOMMU setting;",
             "  - `mitigations=off` for more CPU performance;",
-            "  - `ttm.pages_limit=3014656`, raising the dynamic VRAM ceiling to 11.5 GB.",
+            "  - `ttm.pages_limit=3014656`, letting the GPU borrow up to 11.5 GB of RAM on top of the VRAM split.",
             "- zswap with a swap file sized to the drive (4 to 32 GB) instead of ZRAM, set up on first boot (`ujust bc250-zswap`). Without it, ZRAM is capped at a quarter of the RAM.",
             "- Hardware watchdog that reboots the board after a 60-second lockup (`ujust bc250-watchdog`).",
             "- HDMI-CEC turned on when the DisplayPort adapter passes CEC through, with the TV switched to the board after boot (`ujust bc250-cec`).",
@@ -419,7 +435,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--commit", help="Commit SHA to show in release notes.")
     parser.add_argument("--run-url", help="Workflow run URL to show in release notes.")
     parser.add_argument("--output", help="Write release notes to this file. Defaults to stdout.")
-    parser.add_argument("--list-dates", action="store_true", help="List known publish dates and exit.")
+    parser.add_argument("--list-dates", action="store_true", help="List known publish dates, oldest first, and exit.")
     parser.add_argument("--print-package-commit-tag", action="store_true", help="Print the unique package commit tag for a date and exit.")
     parser.add_argument("--retries", type=int, default=8)
     parser.add_argument("--retry-delay", type=int, default=10)

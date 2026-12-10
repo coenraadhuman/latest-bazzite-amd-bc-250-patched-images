@@ -21,6 +21,8 @@ None of this would be possible without the work of others. This repository simpl
 - [Fred78290/nct6687d](https://github.com/Fred78290/nct6687d): the sensor and fan-control driver.
 - [Hexxeh/bc250-vrm-dkms](https://github.com/Hexxeh/bc250-vrm-dkms): the VRM sensor driver.
 - [fanoush/bc250_memcfg](https://github.com/fanoush/bc250_memcfg): sets the VRAM split in CMOS without a BIOS flash. It builds on a tool first shared by ethkey.
+- [fedora-iot/greenboot-rs](https://github.com/fedora-iot/greenboot-rs): the boot health checks and rollback that the GPU health check plugs into.
+- [linux-cec](https://gitlab.steamos.cloud/holo/linux-cec): Valve's `cecd`, which Bazzite ships and the image turns on for HDMI-CEC.
 - [samedayhurt/bc250-buddy](https://github.com/samedayhurt/bc250-buddy): the hardware watchdog setup, and the zswap with a swap file approach together with [NexGen-3D-Printing/SteamMachine](https://github.com/NexGen-3D-Printing/SteamMachine).
 
 ## Documentation and community toolkits

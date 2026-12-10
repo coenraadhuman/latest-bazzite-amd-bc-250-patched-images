@@ -2,7 +2,6 @@
 Description=Apply AMD BC-250 kernel arguments and VRAM split
 After=rpm-ostreed.service bazzite-hardware-setup.service
 Before=systemd-user-sessions.service
-ConditionPathExists=!/etc/bc250/kargs-disabled
 
 [Service]
 Type=oneshot

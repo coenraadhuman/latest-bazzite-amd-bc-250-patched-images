@@ -13,7 +13,7 @@ What every image adds:
 - **IOMMU off** with `amd_iommu=off` as a backup for the BIOS setting.
 - **CPU mitigations off** with `mitigations=off`, for more CPU performance.
 - **VRAM split set to 6 GB** on the first boot, without flashing the BIOS, and set again after a CMOS clear. Change it with `ujust bc250-vram`.
-- **Higher VRAM ceiling** with `ttm.pages_limit`, so games no longer crash at about 8 GB of VRAM.
+- **Higher VRAM ceiling** with `ttm.pages_limit`, so games no longer crash at about 8 GB of VRAM on a small VRAM split.
 - **Hardware watchdog** that reboots the board after 60 seconds if it locks up. Turn it off with `ujust bc250-watchdog disable`.
 - **HDMI-CEC** turned on when your DisplayPort adapter passes CEC through, so the TV switches to the BC-250 and its remote controls Steam. Turn it off with `ujust bc250-cec disable`.
 - **Rollback after a bad update**: a GPU health check that makes Bazzite's greenboot go back to the previous image when an update breaks the GPU driver. Turn it off with `ujust bc250-health-check disable`.

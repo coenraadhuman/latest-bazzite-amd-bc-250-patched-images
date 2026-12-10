@@ -112,7 +112,7 @@ ujust bc250-kargs disable
 ujust bc250-kargs enable
 ```
 
-To turn off just one, remove it with `rpm-ostree kargs --delete-if-present=<argument>` and reboot. The sections below show the command for each.
+To turn off just one, remove it with `rpm-ostree kargs --delete-if-present=<argument>` and reboot. The sections below show the command for each. `ujust bc250-check` then shows it as `OFF`.
 
 ## IOMMU turned off (backup)
 
@@ -211,9 +211,9 @@ If `ujust bc250-vram` says the memory settings in CMOS don't look valid, with th
 
 ## Higher VRAM ceiling
 
-The BC-250 shares its 16 GB between the CPU and the GPU. The BIOS VRAM split only sets the minimum VRAM; the GPU borrows more from RAM as games need it. By default the kernel caps that at about 8.25 GB, so games set to use 8 GB or more of VRAM crash on a small split such as 512 MB.
+The BC-250 shares its 16 GB between the CPU and the GPU. The BIOS VRAM split only sets the minimum VRAM; the GPU borrows more from RAM as games need it. By default the kernel lets it borrow about half of the RAM outside the split: about 8.25 GB of VRAM in total on a 512 MB split, and about 11 GB on a 6 GB split. On a small split, games set to use 8 GB or more of VRAM then crash.
 
-The image sets `ttm.pages_limit=3014656`, which raises the ceiling to 11.5 GB (3014656 pages of 4 KB), leaving about 4.5 GB for the system. It's the value the BC-250 guide uses in its Bazzite command; the guide calls it 12 GB, but by its own formula it's 11.5 GB. Unlike a large fixed split, the memory goes back to normal RAM when the game closes. See [Solving crashes with 512 MB VRAM split](https://elektricm.github.io/amd-bc250-docs/bios/vram/#solving-crashes-with-512mb-vram-split) in the BC-250 guide.
+The image sets `ttm.pages_limit=3014656`, which lets the GPU borrow up to 11.5 GB of RAM (3014656 pages of 4 KB) on top of the split. On a 512 MB split that's 12 GB of VRAM in total, the value the BC-250 guide uses in its Bazzite command. On the image's 6 GB split, the limit is more than the 9.4 GB of RAM outside the split, so the GPU may borrow all of it if a game asks for that much. Unlike a fixed split, borrowed memory goes back to normal RAM when the game closes. See [Solving crashes with 512 MB VRAM split](https://elektricm.github.io/amd-bc250-docs/bios/vram/#solving-crashes-with-512mb-vram-split) in the BC-250 guide.
 
 Check that it's active:
 
@@ -287,7 +287,7 @@ ujust bc250-zswap disable
 systemctl reboot
 ```
 
-With zswap off, ZRAM is capped at a quarter of the RAM, about 3.7 GB, instead of Bazzite's half. To change that, add your own setting in `/etc`. Files there with a later name win:
+With zswap off, ZRAM is capped at a quarter of the RAM, about 2.4 GB on the 6 GB split, instead of Bazzite's half. To change that, add your own setting in `/etc`. Files there with a later name win:
 
 ```bash
 sudo mkdir -p /etc/systemd/zram-generator.conf.d

@@ -9,7 +9,7 @@ REPO=""
 usage() {
   cat <<'EOF'
 Usage:
-  scripts/backfill-releases.sh [--publish]
+  scripts/backfill-releases.sh [--owner OWNER] [--repo REPO] [--publish]
 
 Creates local release-preview/*.md files for every date found in GHCR.
 With --publish, creates or updates one GitHub Release per date.
