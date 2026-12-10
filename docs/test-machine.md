@@ -9,40 +9,44 @@ This page lists what my board is and what it runs. If you're just starting, you 
 | Part | On my board |
 | --- | --- |
 | Board | ASRock AMD BC-250 |
-| BIOS | American Megatrends P3.00, dated 09-12-2021 |
+| BIOS | Modded American Megatrends P3.00, dated 09-12-2021, flashed from USB |
 | CPU | AMD BC-250, 16 threads visible, 800 to 3200 MHz |
 | GPU | AMD Cyan Skillfish `[1002:13fe]` |
-| Memory | 16 GB GDDR6 shared by the CPU and GPU, 6 GB VRAM split |
+| Memory | 16 GB GDDR6 shared by the CPU and GPU, 6 GB VRAM split set in the BIOS |
 | Storage | Sabrent 1 TB NVMe SSD |
 | Network | Realtek RTL8851BU USB Wi-Fi 6 adapter, which also provides Bluetooth. I don't use the onboard Gigabit Ethernet. |
 | Controller | Xbox Wireless Controller over Bluetooth |
 | Keyboard and mouse | Apple Magic Keyboard with Touch ID and Numeric Keypad, Logitech G502 X, both over USB |
-| Display | My TV, through a DisplayPort to HDMI adapter that passes HDMI-CEC through |
-| Cooling | ARCTIC P14 Pro Reverse (140 mm, 3-pack) and ARCTIC P12 Pro Reverse (120 mm) fans |
+| Display | 65-inch Philips 4K TV (2023) at 3840x2160, 60 Hz, through a DisplayPort to HDMI adapter that passes HDMI-CEC through |
+| Case | [AMD BC-250 cooling case for the ASRock board](https://www.etsy.com/listing/4405362103/amd-bc250-computer-cooling-case-asrock), from Etsy |
+| Cooling | Two ARCTIC P14 Pro Reverse (140 mm) above the heatsink, one ARCTIC P12 Pro Reverse (120 mm) on the memory side, daisy-chained to the board's single 4-pin PWM header |
 | Image | `bazzite-bc250-patched-deck-gnome`, Game Mode with a GNOME desktop |
 
 ## Board and firmware
 
 - **Board:** ASRock AMD BC-250, as reported by the firmware (`/sys/class/dmi/id/board_name`).
-- **BIOS:** American Megatrends P3.00, dated 09-12-2021. P3.00 is the version the [BC-250 guide recommends](https://elektricm.github.io/amd-bc250-docs/bios/flashing/).
-- **VRAM split:** 6 GB. I let the image set it on its first boot rather than setting it in the BIOS menu. See [VRAM split set on first boot](fixes.md#vram-split-set-on-first-boot).
+- **BIOS:** a modded American Megatrends P3.00, dated 09-12-2021, which I flashed from a USB stick. P3.00 is the version the [BC-250 guide recommends](https://elektricm.github.io/amd-bc250-docs/bios/flashing/).
+- **VRAM split:** 6 GB, set in the BIOS menu. See [Setting the split in the BIOS menu instead](fixes.md#setting-the-split-in-the-bios-menu-instead).
+- **BIOS ACPI fix:** turned off in the BIOS, so only the image's ACPI tables are loaded. See [Coming from manual fixes](install.md#coming-from-manual-fixes).
 - **Secure Boot:** off.
 
 ## CPU and memory
 
-My CPU shows 16 threads, with frequency scaling from 800 to 3200 MHz from the ACPI fix.
+My CPU shows 16 threads, with frequency scaling from 800 to 3200 MHz from the image's ACPI fix.
 
 The board has 16 GB of GDDR6 shared between the CPU and the GPU. With the 6 GB split, Linux sees 9.4 GB of RAM, and the GPU has 6 GB of fixed VRAM. It can also borrow up to the 9.4 GB of RAM outside the split, which the kernel reports as 10116968448 bytes of GTT.
 
-On my board, Hogwarts Legacy crashes on the 512 MB split and runs on the 6 GB split. See [VRAM split set on first boot](fixes.md#vram-split-set-on-first-boot).
+On my board, Hogwarts Legacy crashes on the 512 MB split and runs on the 6 GB split. See [VRAM split set on first boot](fixes.md#vram-split-set-on-first-boot) for why the image defaults to 6 GB.
 
 ## Storage
 
-I use a Sabrent 1 TB NVMe SSD in the board's M.2 slot for Bazzite, my games and the swap file. The image created an 8 GB swap file at `/var/swap/swapfile`, used by zswap.
+I use a Sabrent 1 TB NVMe SSD in the board's M.2 slot for Bazzite, my games and the swap file. The image created a 32 GB swap file at `/var/swap/swapfile`, used by zswap.
 
 ## Display and HDMI-CEC
 
-The board only has DisplayPort outputs, so my TV is connected through a DisplayPort to HDMI adapter that passes HDMI-CEC through. Because of that, the GPU driver offers a CEC device (`/dev/cec0`) on `DP-1`. My TV switches to the board after boot, and I can control Steam with the TV remote. See [HDMI-CEC](fixes.md#hdmi-cec-through-a-displayport-adapter).
+My TV is a 65-inch Philips 4K TV from 2023. It reports itself as `Philips UHDTV` and supports HDR10 and HDR10+. Game Mode drives it at 3840x2160 at 60 Hz, and Steam runs my games at 1920x1080 at 60 Hz, which Game Mode scales up to the TV's resolution.
+
+The board only has DisplayPort outputs, so my TV is connected through a DisplayPort to HDMI adapter. The adapter carries 4K at 60 Hz, so it needs to support HDMI 2.0; a 4K at 30 Hz adapter would limit the TV to 30 Hz. It also passes HDMI-CEC through, so the GPU driver offers a CEC device (`/dev/cec0`) on `DP-1`. My TV switches to the board after boot, and I can control Steam with the TV remote. See [HDMI-CEC](fixes.md#hdmi-cec-through-a-displayport-adapter).
 
 ## Network and Bluetooth
 
@@ -53,14 +57,14 @@ The board's onboard Realtek RTL8111 Gigabit Ethernet works, but I don't use it. 
 - **Controller:** an Xbox Wireless Controller, paired over the USB adapter's Bluetooth.
 - **Keyboard and mouse:** an Apple Magic Keyboard with Touch ID and Numeric Keypad and a Logitech G502 X, both plugged in over USB. I mostly use them for setup and the desktop.
 
-## Cooling
+## Case and cooling
 
-I cool the board with ARCTIC Pro Reverse fans:
+My board sits in an [AMD BC-250 cooling case made for the ASRock board](https://www.etsy.com/listing/4405362103/amd-bc250-computer-cooling-case-asrock), which I bought on Etsy. I cool it with three ARCTIC Pro Reverse fans:
 
-- ARCTIC P14 Pro Reverse, 140 mm, 3-pack, 4-pin PWM.
-- ARCTIC P12 Pro Reverse, 120 mm, 4-pin PWM.
+- Two ARCTIC P14 Pro Reverse, 140 mm, above the heatsink. They come in a 3-pack; I use two.
+- One ARCTIC P12 Pro Reverse, 120 mm, on the memory side.
 
-At idle the `nct6687` sensor driver reads one fan at about 600 RPM, with the CPU at about 45 °C and the GPU at about 38 °C.
+All three are 4-pin PWM fans, daisy-chained together and plugged into the board's single 4-pin PWM fan header. The board controls them as one fan, and the `nct6687` sensor driver reports only one fan speed for the chain. At idle it reads about 600 RPM, with the CPU at about 45 °C and the GPU at about 38 °C.
 
 ## Software
 
@@ -70,9 +74,9 @@ At idle the `nct6687` sensor driver reads one fan at about 600 RPM, with the CPU
 | Bazzite version | 45.20261207 |
 | Kernel | `7.3.6-ogc4.1.fc45.x86_64` |
 | Kernel arguments added by the image | `ttm.pages_limit=3014656 amd_iommu=off mitigations=off` |
-| Swap | zswap with an 8 GB swap file |
+| Swap | zswap with a 32 GB swap file |
 
-The image updates with Bazzite `stable`, so these versions move on. When I took these measurements, `ujust bc250-check` showed every fix as `OK`, apart from a warning that the VRAM split the image last set didn't match the 6 GB my board reported.
+The image updates with Bazzite `stable`, so these versions move on. When I took these measurements, `ujust bc250-check` showed every fix as `OK`, apart from a warning that the VRAM split the image last set didn't match the 6 GB my board reported. That's expected after changing the split in the BIOS menu, and `ujust bc250-vram bios` clears it.
 
 ## Compare your own board
 

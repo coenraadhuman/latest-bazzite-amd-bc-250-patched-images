@@ -149,7 +149,6 @@ boot_setup() {
     fi
     tries="$(attempts)"
     if (( current == wanted )); then
-        [[ -f "${choice_file}" ]] || save_choice "${wanted}"
         exit 3
     fi
     if (( tries >= max_attempts )); then
@@ -172,7 +171,6 @@ boot_setup() {
         exit 3
     fi
     write_split "${wanted}" || exit 3
-    [[ -f "${choice_file}" ]] || save_choice "${wanted}"
     echo "$(( tries + 1 )) $(date +%s)" > "${attempts_file}"
     echo "The VRAM split is set to ${wanted} MB, was ${current} MB."
 }

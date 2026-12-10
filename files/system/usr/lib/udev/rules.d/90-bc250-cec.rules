@@ -1,0 +1,1 @@
+ACTION=="add", SUBSYSTEM=="cec", KERNEL=="cec[0-9]*", TAG+="systemd", ENV{SYSTEMD_WANTS}+="bc250-cec-setup.service", ENV{SYSTEMD_USER_WANTS}+="bc250-cec-hotplug.service"

@@ -6,7 +6,6 @@ ConditionPathExists=!/etc/bc250/cec-configured
 
 [Service]
 Type=oneshot
-RemainAfterExit=yes
 ExecStart=/usr/libexec/bc250-cec-setup boot
 
 [Install]

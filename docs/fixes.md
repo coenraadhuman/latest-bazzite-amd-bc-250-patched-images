@@ -360,6 +360,8 @@ When the image finds a CEC device on the GPU, it turns CEC on for you, the same 
 
 It also fixes the TV not switching to the BC-250 at boot. `cecd` wakes the TV as soon as it starts, at the moment Game Mode or the desktop sets the screen mode. The DisplayPort link briefly drops for that, the CEC messages get lost, and `cecd` doesn't try again. The service asks `cecd` to wake the TV again about 10 seconds after the session starts, and tries up to four times. It doesn't wake the TV if you turned that off in Steam's HDMI-CEC settings.
 
+The CEC device only appears once the GPU has seen the TV. If the TV was off when the board started, there's no CEC device at boot, so the TV can't be woken. Turn the TV on with its own remote: when the CEC device appears, `bc250-cec-hotplug.service` sets CEC up, switches the TV to the BC-250, and the TV remote controls Steam from then on.
+
 Check it:
 
 ```bash
