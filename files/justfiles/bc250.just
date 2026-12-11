@@ -28,6 +28,11 @@ bc250-health-check ACTION="status":
 bc250-cec ACTION="status":
     @/usr/libexec/bc250-cec "{{ ACTION }}"
 
+[doc("Show whether the performance overlay is the patched MangoHud that shows the BC-250's real watts and temperatures. Use: ujust bc250-mangohud status")]
+[group("bc250")]
+bc250-mangohud ACTION="status":
+    @/usr/libexec/bc250-mangohud "{{ ACTION }}"
+
 [doc("Game Mode waits for a display, so a TV turned on later shows a picture. On by default; turn off to stream without a display. Use: ujust bc250-display enable|disable|status")]
 [group("bc250")]
 bc250-display ACTION="status":

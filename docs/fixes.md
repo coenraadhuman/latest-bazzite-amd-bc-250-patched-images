@@ -42,7 +42,7 @@ Expect one `nct6686-isa-0a20` block with labels such as `CPU Fan` and `VRM MOS`,
 
 ## VRM sensors
 
-The [`bc250_vrm`](https://github.com/Hexxeh/bc250-vrm-dkms) driver, built for the image's kernel, loads on a BC-250. It reads the power controller and adds to `sensors`, CoolerControl and MangoHud:
+The [`bc250_vrm`](https://github.com/Hexxeh/bc250-vrm-dkms) driver, built for the image's kernel, loads on a BC-250. It reads the power controller and adds to `sensors` and CoolerControl:
 
 - 12 V input voltage;
 - CPU and GPU voltage, current and power;
@@ -59,7 +59,7 @@ This repository builds it, not Universal Blue, so it isn't signed and needs Secu
 
 ## CPU power management (ACPI fix)
 
-The stock firmware's CPU idle table never loads, and it publishes no frequency steps. The image builds the [`e-tho/bc250-acpi-fix`](https://github.com/e-tho/bc250-acpi-fix) tables into its initramfs, without touching GRUB or `/boot`. They add idle states POLL, C1 and C2, and eight steps from 800 MHz to 3.2 GHz, lowering idle power and heat.
+The stock firmware's CPU idle table never loads, and it publishes no frequency steps. The image builds the [`e-tho/bc250-acpi-fix`](https://github.com/e-tho/bc250-acpi-fix) tables into its initramfs, without touching GRUB or `/boot`. They add idle states POLL, C1 and C2, and eight steps from 800 MHz to 3.2 GHz, lowering idle power and heat. Under load the CPU still boosts to about 3.5 GHz.
 
 ```bash
 sudo dmesg | grep -iE 'ACPI.*(SSDT|Table Upgrade)'
@@ -288,6 +288,25 @@ When the image finds a CEC device on the GPU, it turns CEC on once, like `ujust 
 | Turn off (needed to stream without a display, e.g. Steam Remote Play or Sunshine) or on | `ujust bc250-display disable` / `enable` |
 
 With it on, a board without a display never starts Game Mode.
+
+## Real readings in the performance overlay
+
+The Steam performance overlay is MangoHud. Stock MangoHud shows wrong values on a BC-250. The image rebuilds Bazzite's own MangoHud package with [`mangohud-bc250.patch`](../files/scripts/patches/mangohud-bc250.patch), the way Bazzite adds its own patches. It keeps Bazzite's look and levels, and changes nothing on other hardware.
+
+| Reading | Stock MangoHud | Patched |
+| --- | --- | --- |
+| CPU and GPU watts | GPU firmware figures, wrong (about 5 W and 1 W in a game) | The [VRM sensors](#vrm-sensors), averaged over about 1 second |
+| CPU temperature | GPU firmware figure, wrong (about 5 °C) | The CPU's own `k10temp` sensor |
+| GPU temperature | GPU firmware figure, a few degrees low | The GPU's edge sensor, as `sensors` shows it |
+| GPU and VRAM clock | Wrong, the driver reports nonsense | Hidden |
+| GPU power limit | Shows 0 W | Hidden |
+| Junction, memory and RAM temperature, GPU voltage | 0 °C or nonsense, no sensors | Hidden, as on the Steam Deck |
+| Fan speed (level 4) | Hidden | The board fan from the [Nuvoton sensor](#temperature-sensors-and-fan-control) |
+| Network (level 4) | Every interface, also Podman's virtual ones | Only the network cards |
+
+Check it with `ujust bc250-mangohud status`.
+
+If a new MangoHud doesn't fit the patch, the image keeps stock MangoHud and `ujust bc250-check` warns until the patch is updated.
 
 ## Sleep and suspend turned off
 

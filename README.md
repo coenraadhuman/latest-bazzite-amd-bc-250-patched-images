@@ -18,6 +18,7 @@ What every image adds:
 | Higher VRAM ceiling | `ttm.pages_limit`, so games don't crash at about 8 GB VRAM on a small split | Kernel argument, see below |
 | Hardware watchdog | Reboots after 60 s if the board locks up | `ujust bc250-watchdog disable` |
 | HDMI-CEC | If your DisplayPort adapter passes CEC, the TV switches to the BC-250 and its remote controls Steam | `ujust bc250-cec disable` |
+| Real readings in the performance overlay | Patched MangoHud shows the BC-250's real watts and temperatures, hides the readings it can't get right, and adds the fan speed | No switch |
 | Game Mode waits for a display | No black screen when the TV is turned on after the board | `ujust bc250-display disable` (to stream without a display) |
 | Rollback after a bad update | GPU health check: greenboot goes back to the previous image if an update breaks the GPU driver | `ujust bc250-health-check disable` |
 | Kernel arguments | `amd_iommu=off`, `mitigations=off` and `ttm.pages_limit`, applied on first boot, which reboots once by itself | `ujust bc250-kargs disable` (all), or [remove one](docs/fixes.md#kernel-arguments-applied-on-first-boot) |

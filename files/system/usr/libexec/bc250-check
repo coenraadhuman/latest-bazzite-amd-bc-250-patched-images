@@ -2,7 +2,7 @@
 set -uo pipefail
 source /usr/libexec/bc250-lib
 
-fixes=(governor vrm kargs vram zswap watchdog health-check cec display no-sleep)
+fixes=(governor vrm kargs vram zswap watchdog health-check cec display mangohud no-sleep)
 
 check_image() {
     local origin

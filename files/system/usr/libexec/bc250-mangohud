@@ -1,0 +1,37 @@
+#!/usr/bin/bash
+set -uo pipefail
+source /usr/libexec/bc250-lib
+
+mangoapp="/usr/bin/mangoapp"
+
+patched() {
+    grep -aq bc250_vrm "${mangoapp}" 2>/dev/null
+}
+
+show_status() {
+    echo "MangoHud: $(rpm -q --qf '%{VERSION}-%{RELEASE}' terra-mangohud.x86_64 2>/dev/null || echo "not installed")"
+    if patched; then
+        echo "Performance overlay: shows the BC-250's real watts and temperatures"
+    else
+        echo "Performance overlay: stock MangoHud, the BC-250 patch didn't build for this version"
+    fi
+}
+
+check() {
+    if [[ ! -x "${mangoapp}" ]]; then
+        ok "Performance overlay readings: MangoHud isn't installed"
+    elif ! patched; then
+        warn "Performance overlay readings: the BC-250 patch didn't build for this MangoHud, so the watts, temperatures and clocks are wrong"
+    elif ! module_loaded bc250_vrm; then
+        warn "Performance overlay readings: bc250_vrm isn't loaded, so the CPU and GPU watts are missing. See: ujust bc250-vrm status"
+    else
+        ok "Performance overlay readings: real watts and temperatures"
+    fi
+    check_result
+}
+
+case "${1:-status}" in
+    status) show_status ;;
+    check) check ;;
+    *) usage "status" ;;
+esac

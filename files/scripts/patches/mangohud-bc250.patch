@@ -1,0 +1,266 @@
+diff -ruN a/src/amdgpu.cpp b/src/amdgpu.cpp
+--- a/src/amdgpu.cpp	2026-12-11 13:12:08.953078509 +0000
++++ b/src/amdgpu.cpp	2026-12-11 13:29:41.156174663 +0000
+@@ -10,9 +10,25 @@
+ #include "hud_elements.h"
+ #include "logging.h"
+ #include "mesa/util/macros.h"
++#include "file_utils.h"
++#include "string_utils.h"
+ 
+ 
+ #define IS_VALID_METRIC(FIELD) (FIELD != 0xffff)
++
++static float read_bc250_watts(FILE *file) {
++	if (!file)
++		return 0;
++
++	rewind(file);
++	fflush(file);
++	uint64_t microwatts = 0;
++	if (fscanf(file, "%" SCNu64, &microwatts) != 1)
++		return 0;
++
++	return microwatts / 1000000.f;
++}
++
+ void AMDGPU::get_instant_metrics(struct amdgpu_common_metrics *metrics) {
+ 	FILE *f;
+     metrics_table_header header {};
+@@ -105,7 +121,7 @@
+ 		}
+ 
+ 		const auto *amdgpu_metrics = reinterpret_cast<const gpu_metrics_v2_3 *>(buf.data());
+-		this->is_apu = true;
++		this->is_apu = !is_bc250;
+ 
+ 		metrics->gpu_load_percent = amdgpu_metrics->average_gfx_activity;
+ 
+@@ -276,6 +292,11 @@
+ 			if (gpu_metrics_is_valid)
+ 				get_instant_metrics(&metrics_buffer[cur_sample_id]);
+ 
++			if (is_bc250) {
++				metrics_buffer[cur_sample_id].average_gfx_power_w = read_bc250_watts(bc250_gpu_power);
++				metrics_buffer[cur_sample_id].average_cpu_power_w = read_bc250_watts(bc250_cpu_power);
++			}
++
+ 			// Detect and fix if the gpu load is reported in centipercent
+ 			if (gpu_load_needs_dividing || metrics_buffer[cur_sample_id].gpu_load_percent > 100){
+ 				gpu_load_needs_dividing = true;
+@@ -332,8 +353,20 @@
+ 				// always use core clock from GPU metrics.
+ 				metrics.CoreClock = amdgpu_common_metrics.current_gfxclk_mhz;
+ 			}
+-			metrics.temp = amdgpu_common_metrics.gpu_temp_c;
++			if (!is_bc250)
++				metrics.temp = amdgpu_common_metrics.gpu_temp_c;
+ 			metrics.apu_cpu_power = amdgpu_common_metrics.average_cpu_power_w;
++
++			if (is_bc250) {
++				float gpu_power = amdgpu_common_metrics.average_gfx_power_w;
++				float cpu_power = amdgpu_common_metrics.average_cpu_power_w;
++				if (bc250_last_gpu_power >= 0)
++					metrics.powerUsage = (gpu_power + bc250_last_gpu_power) / 2;
++				if (bc250_last_cpu_power >= 0)
++					metrics.apu_cpu_power = (cpu_power + bc250_last_cpu_power) / 2;
++				bc250_last_gpu_power = gpu_power;
++				bc250_last_cpu_power = cpu_power;
++			}
+ 			metrics.apu_cpu_temp = amdgpu_common_metrics.apu_cpu_temp_c;
+ 
+ 			metrics.is_power_throttled = amdgpu_common_metrics.is_power_throttled;
+@@ -342,7 +375,7 @@
+ 			metrics.is_other_throttled = amdgpu_common_metrics.is_other_throttled;
+ 
+ 			// Set only if gpu_metrics has value larger than 0, otherwise use hwmon
+-			if (amdgpu_common_metrics.fan_speed > 0)
++			if (amdgpu_common_metrics.fan_speed > 0 && !is_bc250)
+ 				metrics.fan_speed = amdgpu_common_metrics.fan_speed;
+ 		}
+ 	}
+@@ -506,10 +539,57 @@
+ 	}
+ }
+ 
++static FILE *open_bc250_fan_input() {
++	const std::string hwmon = "/sys/class/hwmon/";
++	for (const auto &dir : ls(hwmon.c_str())) {
++		const std::string path = hwmon + dir;
++		if (!starts_with(read_line(path + "/name"), "nct668"))
++			continue;
++
++		for (const auto &file : ls(path.c_str(), "fan", LS_FILES)) {
++			if (!ends_with(file, "_input"))
++				continue;
++
++			int rpm = 0;
++			try {
++				rpm = std::stoi(read_line(path + "/" + file));
++			} catch (...) {
++				rpm = 0;
++			}
++			if (rpm <= 0)
++				continue;
++
++			SPDLOG_DEBUG("hwmon: using fan: {}/{}", path, file);
++			return fopen((path + "/" + file).c_str(), "r");
++		}
++	}
++	return nullptr;
++}
++
++static FILE *open_bc250_vrm_input(const std::string &label) {
++	const std::string hwmon = "/sys/class/hwmon/";
++	for (const auto &dir : ls(hwmon.c_str())) {
++		const std::string path = hwmon + dir;
++		if (read_line(path + "/name") != "bc250_vrm")
++			continue;
++
++		for (const auto &file : ls(path.c_str(), "power", LS_FILES)) {
++			if (!ends_with(file, "_label") || read_line(path + "/" + file) != label)
++				continue;
++
++			const std::string input = path + "/" + file.substr(0, file.find('_')) + "_input";
++			SPDLOG_DEBUG("hwmon: using input: {}", input);
++			return fopen(input.c_str(), "r");
++		}
++	}
++	return nullptr;
++}
++
+ AMDGPU::AMDGPU(std::string pci_dev, uint32_t device_id, uint32_t vendor_id) {
+ 	this->pci_dev = pci_dev;
+ 	this->device_id = device_id;
+ 	this->vendor_id = vendor_id;
++	this->is_bc250 = vendor_id == 0x1002 && device_id == 0x13fe;
+ 	const std::string device_path = "/sys/bus/pci/devices/" + pci_dev;
+ 	gpu_metrics_path = device_path + "/gpu_metrics";
+     // Just check that the metrics file exists and is readable
+@@ -553,6 +633,18 @@
+ 		}
+ 	}
+ 
++	if (is_bc250) {
++		bc250_gpu_power = open_bc250_vrm_input("GPU Power");
++		bc250_cpu_power = open_bc250_vrm_input("CPU Power");
++
++		FILE *fan = open_bc250_fan_input();
++		if (fan) {
++			if (sysfs_nodes.fan)
++				fclose(sysfs_nodes.fan);
++			sysfs_nodes.fan = fan;
++		}
++	}
++
+ 	throttling = std::make_shared<Throttling>(0x1002);
+ #ifndef TEST_ONLY
+ 	fdinfo_helper = std::make_unique<GPU_fdinfo>("amdgpu", pci_dev, "", /*called_from_amdgpu_cpp=*/ true);
+diff -ruN a/src/amdgpu.h b/src/amdgpu.h
+--- a/src/amdgpu.h	2026-12-11 13:12:08.953308573 +0000
++++ b/src/amdgpu.h	2026-12-11 13:22:04.937813469 +0000
+@@ -477,6 +477,7 @@
+ class AMDGPU {
+ 	public:
+ 		bool is_apu = false;
++		bool is_bc250 = false;
+ 		std::shared_ptr<Throttling> throttling;
+ 
+     	AMDGPU(std::string pci_dev, uint32_t device_id, uint32_t vendor_id);
+@@ -510,6 +511,10 @@
+ 		std::string pci_dev;
+ 		std::string gpu_metrics_path;
+ 		uint32_t device_id;
++		FILE *bc250_gpu_power = nullptr;
++		FILE *bc250_cpu_power = nullptr;
++		float bc250_last_gpu_power = -1;
++		float bc250_last_cpu_power = -1;
+ 		uint32_t vendor_id;
+ 		std::condition_variable amdgpu_c;
+ 		std::thread thread;
+diff -ruN a/src/cpu.cpp b/src/cpu.cpp
+--- a/src/cpu.cpp	2026-12-11 13:12:08.953532892 +0000
++++ b/src/cpu.cpp	2026-12-11 13:15:14.171137326 +0000
+@@ -437,7 +437,7 @@
+ static bool get_cpu_power_amdgpu(float& power) {
+     if (gpus)
+         for (auto gpu : gpus->available_gpus)
+-            if (gpu->is_apu()) {
++            if (gpu->is_apu() || gpu->is_bc250()) {
+                 power = gpu->metrics.apu_cpu_power;
+                 return true;
+             }
+@@ -762,6 +762,10 @@
+         } else if (name == "apm_xgene") {
+             cpuPowerData = (CPUPowerData*)init_cpu_power_data_xgene(path);
+             break;
++        } else if (name == "bc250_vrm") {
++            auto powerData = std::make_unique<CPUPowerData_amdgpu>();
++            cpuPowerData = (CPUPowerData*)powerData.release();
++            break;
+         }
+     }
+ 
+diff -ruN a/src/gpu.h b/src/gpu.h
+--- a/src/gpu.h	2026-12-11 13:12:08.831064385 +0000
++++ b/src/gpu.h	2026-12-11 13:15:02.022175123 +0000
+@@ -93,6 +93,10 @@
+                 fdinfo->resume();
+         }
+ 
++        bool is_bc250() {
++            return amdgpu && amdgpu->is_bc250;
++        }
++
+         bool is_apu() {
+             if (amdgpu)
+                 return amdgpu->is_apu;
+diff -ruN a/src/net.cpp b/src/net.cpp
+--- a/src/net.cpp	2026-12-11 13:12:08.832450408 +0000
++++ b/src/net.cpp	2026-12-11 13:15:02.023113162 +0000
+@@ -13,6 +13,8 @@
+                     continue;
+ 
+                 if (!params->network.empty() && params->network.front() == "1") {
++                    if (!fs::exists(entry.path() / "device"))
++                        continue;
+                     interfaces.push_back({entry.path().filename().string(), 0, 0});
+                 } else if (!params->network.empty()){
+                     auto it = std::find(params->network.begin(), params->network.end(), val);
+diff -ruN a/src/overlay_params.cpp b/src/overlay_params.cpp
+--- a/src/overlay_params.cpp	2026-12-11 13:12:08.953825389 +0000
++++ b/src/overlay_params.cpp	2026-12-11 13:15:02.024624123 +0000
+@@ -1345,6 +1345,16 @@
+          add_to_options(params, "battery", "1");
+          add_to_options(params, "hdr", "1");
+          add_to_options(params, "debug", "0");
++
++         if (!gpus)
++            gpus = std::make_unique<GPUS>(params);
++
++         for (auto gpu : gpus->available_gpus) {
++            if (gpu->device_id == 0x13fe){
++               add_to_options(params, "gpu_mem_clock", "0");
++               add_to_options(params, "gpu_core_clock", "0");
++            }
++         }
+          break;
+ 
+       case 4:
+@@ -1395,6 +1405,16 @@
+             if (gpu->device_id == 0x1681 || gpu->device_id == 0x15bf){
+                add_to_options(params, "gpu_power_limit", "0");
+             }
++            if (gpu->device_id == 0x13fe){
++               add_to_options(params, "gpu_junction_temp", "0");
++               add_to_options(params, "gpu_voltage", "0");
++               add_to_options(params, "gpu_mem_temp", "0");
++               add_to_options(params, "gpu_efficiency", "0");
++               add_to_options(params, "gpu_core_clock", "0");
++               add_to_options(params, "gpu_mem_clock", "0");
++               add_to_options(params, "gpu_power_limit", "0");
++               add_to_options(params, "ram_temp", "0");
++            }
+          }
+ 
+          break;

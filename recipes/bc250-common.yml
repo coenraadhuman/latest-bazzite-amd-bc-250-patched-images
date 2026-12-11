@@ -40,10 +40,16 @@ modules:
       - mitigations=off
       - ttm.pages_limit=3014656
 
+  - type: copy
+    from: mangohud
+    src: /out/bc250-mangohud
+    dest: /tmp/bc250-mangohud
+
   - type: script
     scripts:
       - build-bc250-vrm.sh
       - build-bc250-memcfg.sh
+      - install-mangohud.sh
       - regenerate-initramfs.sh
 
   - type: signing

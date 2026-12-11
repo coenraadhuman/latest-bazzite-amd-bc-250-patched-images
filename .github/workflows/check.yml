@@ -38,7 +38,7 @@ jobs:
       - name: Check for comments
         run: |
           if git ls-files \
-            | grep -vE '\.md$|^LICENSE$|^NOTICE$|^cosign\.pub$|^scripts/bazzite-cec-mode\.just$' \
+            | grep -vE '\.md$|\.patch$|^LICENSE$|^NOTICE$|^cosign\.pub$|^scripts/bazzite-cec-mode\.just$' \
             | xargs grep -InE '^\s*#($|[^!])'; then
             echo "::error title=Comments found::This repository has no comments. Remove the lines above."
             exit 1
