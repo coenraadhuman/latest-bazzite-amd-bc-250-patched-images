@@ -34,4 +34,4 @@ See the [Bazzite Sunshine documentation](https://docs.bazzite.gg/Advanced/sunshi
 
 ## More help
 
-The [AMD BC-250 guide](https://elektricm.github.io/amd-bc250-docs/) covers BIOS, hardware and other distributions. If an image fix itself misbehaves, check [Included fixes](fixes.md) for how to check or change it.
+The [AMD BC-250 guide](https://elektricm.github.io/amd-bc250-docs/) covers BIOS, hardware and other distributions. If an image fix itself misbehaves, check [included fixes](fixes.md) for how to check or change it.

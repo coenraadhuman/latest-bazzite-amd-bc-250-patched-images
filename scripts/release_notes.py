@@ -11,8 +11,8 @@ README = Path(__file__).resolve().parent.parent / "README.md"
 FIXES_HEADING = "What every image adds:"
 RELATIVE_LINK = re.compile(r"\]\((?!https?://)([^)]+)\)")
 RELEASE_ONLY_ITEMS = [
-    "- **Steam's OS update channel stays on Stable**, so it can't switch you off the BC-250 image.",
-    "- **Signed images** for `ostree-image-signed` rebases.",
+    "| Steam's OS update channel stays on Stable | It can't switch you off the BC-250 image | — |",
+    "| Signed images | For `ostree-image-signed` rebases | — |",
 ]
 
 
@@ -28,7 +28,7 @@ def image_fixes(repository: Repository, readme: Path = README) -> list[str]:
     start = lines.index(FIXES_HEADING) + 1
     fixes: list[str] = []
     for line in lines[start:]:
-        if line.startswith("- "):
+        if line.startswith("|"):
             fixes.append(RELATIVE_LINK.sub(lambda match: f"]({repository.doc_url(match.group(1))})", line))
         elif fixes:
             break

@@ -1,37 +1,19 @@
 # Things to look into
 
-Projects and ideas that look useful for the BC-250 but are not in the images yet. Each one gets tested on the board and added on its own, if at all. Status is as of 10-12-2026.
+Useful for the BC-250 but not in the images yet. Each is tested on the board and added on its own, if at all.
 
 ## Projects
 
-### Video encoding and decoding
-
-[simpmix/bc250-encoding-decoding-fix](https://github.com/simpmix/bc250-encoding-decoding-fix)
-
-The BC-250's video engine (VCN) can't be used, so there is no hardware video encoding or decoding. This project adds a VA-API driver (`bc250_drv_video.so`) that encodes H.264 and HEVC with Vulkan compute shaders and libx264/x265, and decodes on the CPU.
-
-- **Status:** actively developed, 74 stars, GPL-3.0-only.
-- **Why it matters:** Sunshine/Moonlight streaming, Steam Remote Play (it includes a 32-bit driver for Steam Link) and WiVRn wireless VR. It also includes a DKMS module that fixes the missing DisplayPort/HDMI audio clock.
-- **What blocks it:**
-  - Its installers target mutable distributions. For these images the driver and the audio module would have to be built and installed at image build time.
-  - It needs to stay out of the way of Mesa's own VA-API driver.
-  - Each part (encoder, decoder, audio fix) would need checking on the board.
-- **Next step:** test streaming with Sunshine and Steam Remote Play, and check whether the audio clock fix is needed with current kernels. Start with the audio fix if it is, since it is the smallest piece.
-
-### Power controller
-
-[Dkhanas/bc250-power-controller](https://github.com/Dkhanas/bc250-power-controller)
-
-A small Raspberry Pi Pico 2 W board that gives the BC-250 a real power button. It also lets a Bluetooth controller wake the board, offers a web page on your phone and a Home Assistant link, switches the power supply off after shutdown (via TPM pin 9), and runs a second fan.
-
-- **Status:** hardware and firmware project, no stars yet, no licence. The README says the newest firmware has not been tested on real hardware yet.
-- **Why it matters:** the images turn sleep off because resume is unreliable. A controller that powers the board on and off cleanly is the other half of that story.
-- **What blocks it:** it is not an image fix. The setup scripts target SteamOS. The host side needs only a small part of that (the case button should shut down cleanly in Game Mode and on the desktop).
-- **Next step:** if someone builds one, check what Bazzite needs on the host side and whether it fits as a `ujust` command.
+| Project | Why it might be worth it |
+| --- | --- |
+| [simpmix/bc250-encoding-decoding-fix](https://github.com/simpmix/bc250-encoding-decoding-fix) | The BC-250's video engine (VCN) can't be used. This adds H.264/HEVC encoding on Vulkan compute and libx264/x265, and decoding on the CPU, for Sunshine/Moonlight, Steam Remote Play and WiVRn wireless VR, plus a fix for the missing DisplayPort/HDMI audio clock. |
+| [Dkhanas/bc250-power-controller](https://github.com/Dkhanas/bc250-power-controller) | A Raspberry Pi Pico 2 W board that gives the BC-250 a real power button and clean power on and off, the other half of the images turning unreliable sleep off. |
 
 ## Ideas deferred from earlier reviews
 
-These came up while reviewing the community toolkits. Each would be an opt-in `ujust bc250-*` command with a way to undo it.
+From reviewing the community toolkits. Each would be an opt-in `ujust bc250-*` command with an undo.
 
-- **CPU overclock (`bc250_smu_oc`):** higher CPU clocks through the SMU. It needs good cooling and a stable power supply.
-- **Bluetooth ERTM (`bluetooth.disable_ertm=0`), not planned:** [RobertoTorino/bc250-bazzite](https://github.com/RobertoTorino/bc250-bazzite/tree/main/apps/quickfix) offers it to turn ERTM on, which sending files over Bluetooth needs. Bazzite turns ERTM off on purpose (`bluetooth.disable_ertm=1`, added by `bazzite-hardware-setup`) because Xbox Wireless controllers on older firmware often won't pair or stay connected with it on. Turning it back on would trade controller support for file transfers.
+| Idea | Why it might be worth it |
+| --- | --- |
+| CPU overclock (`bc250_smu_oc`) | Higher CPU clocks through the SMU. Needs good cooling and a stable PSU. |
+| Bluetooth ERTM (`bluetooth.disable_ertm=0`), not planned | [RobertoTorino/bc250-bazzite](https://github.com/RobertoTorino/bc250-bazzite/tree/main/apps/quickfix) turns ERTM on for Bluetooth file transfers. Bazzite turns it off on purpose (`bluetooth.disable_ertm=1`, from `bazzite-hardware-setup`) because Xbox Wireless controllers on older firmware often won't pair or stay connected with it on. It would trade controller support for file transfers. |
