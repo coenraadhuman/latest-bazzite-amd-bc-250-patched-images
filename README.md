@@ -5,7 +5,7 @@
 Signed Bazzite images for AMD BC-250 boards, aimed at working out of the box. Not a fork: each image is official Bazzite `stable` with BC-250 fixes on top.
 
 > [!IMPORTANT]
-> Every fix here is still being tested. Once a fix is mature and stable, I'll look at offering it to Bazzite in a merge request for the BC-250.
+> The end goal: a BC-250 that works out of the box on Bazzite, the way a Steam Deck works on SteamOS. Every fix here is still being tested. Once a fix is mature and stable, it goes back upstream to the project it belongs to, such as Bazzite, the GPU governor or the kernel. Until a fix is released there, the images build from this project's own forks.
 
 What every image adds:
 
