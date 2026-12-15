@@ -11,7 +11,8 @@ What every image adds:
 
 | Fix | What it does | Turn off |
 | --- | --- | --- |
-| GPU frequency scaling | `cyan-skillfish-governor-smu`, incl. the MangoHud/radeontop `655%` GPU usage fix | `ujust bc250-governor disable` |
+| GPU frequency scaling | `cyan-skillfish-governor-smu`, built from this project's fork, incl. the MangoHud/radeontop `655%` GPU usage fix | `ujust bc250-governor disable` |
+| Game Mode GPU clock controls | Manual GPU Clock in the Quick Access Menu works, from 1000 to 2000 MHz, run by the GPU governor | `ujust bc250-game-mode-gpu disable` |
 | Sensors and fan control | `nct6687` for temperatures and fans, `bc250_vrm` for CPU/GPU power, current and VRM temperatures | `ujust bc250-vrm disable` (VRM driver) |
 | CPU power management | `e-tho/bc250-acpi-fix` tables: CPU idle states and frequency scaling | No switch |
 | No sleep | The BC-250 often doesn't wake up from it | `ujust bc250-no-sleep disable` |
@@ -85,6 +86,7 @@ The aim is a BC-250 that works out of the box with Bazzite for anyone, so please
 | BIOS versions, P3.00 or P5.00, why no custom BIOS | [docs/bios.md](docs/bios.md) |
 | Projects this builds on | [docs/references.md](docs/references.md) |
 | Projects and ideas being evaluated | [docs/to-look-into.md](docs/to-look-into.md) |
+| What I'm working on now | [docs/current-work.md](docs/current-work.md) |
 | Differences from the 62fixolab images | [docs/compared-with-upstream.md](docs/compared-with-upstream.md) |
 | My test board, and sharing results from yours | [docs/test-machine.md](docs/test-machine.md) |
 | Share results, report a problem or add a fix | [CONTRIBUTING.md](CONTRIBUTING.md) |

@@ -43,6 +43,11 @@ bc250-display ACTION="status":
 bc250-governor ACTION="status":
     @/usr/libexec/bc250-governor "{{ ACTION }}"
 
+[doc("Game Mode's GPU clock controls, run by the GPU governor: Manual GPU Clock from 1000 to 2000 MHz. On by default; takes effect after a reboot. Use: ujust bc250-game-mode-gpu enable|disable|status")]
+[group("bc250")]
+bc250-game-mode-gpu ACTION="status":
+    @/usr/libexec/bc250-game-mode-gpu "{{ ACTION }}"
+
 [doc("Sleep turned off, because the BC-250 often doesn't wake up. On by default; disable allows sleep. Use: ujust bc250-no-sleep enable|disable|status")]
 [group("bc250")]
 bc250-no-sleep ACTION="status":

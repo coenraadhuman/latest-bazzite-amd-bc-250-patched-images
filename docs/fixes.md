@@ -15,7 +15,9 @@ One line per fix: `OK`, `OFF` (you turned it off), `WARN` or `FAIL`. It also che
 
 ## GPU frequency scaling
 
-Stock AMD power management doesn't scale the BC-250's GPU clocks. The image runs [`cyan-skillfish-governor-smu`](https://github.com/filippor/cyan-skillfish-governor); its default `fix-metrics` also fixes the `655%` GPU usage in MangoHud/radeontop.
+Stock AMD power management doesn't scale the BC-250's GPU clocks. The image runs [`cyan-skillfish-governor-smu`](https://github.com/filippor/cyan-skillfish-governor), built from [this project's fork](https://github.com/coenraadhuman/cyan-skillfish-governor/tree/smu); its default `fix-metrics` also fixes the `655%` GPU usage in MangoHud/radeontop.
+
+The fork refuses any runtime clock below the config's `frequency-range.min` (1000 MHz): a fixed 500 MHz hung the GPU under game load. This covers `SetFixedFrequency`, `SetRange`, `cyan-skillfish-performance-mode` and thermal throttling.
 
 ```bash
 systemctl status cyan-skillfish-governor-smu --no-pager
@@ -28,6 +30,30 @@ The loop covers `card0` and `card1`, since the GPU can be either.
 | --- | --- |
 | Apply edits to `/etc/cyan-skillfish-governor-smu/config.toml` | `sudo systemctl restart cyan-skillfish-governor-smu` |
 | Turn off (clocks stop scaling) or on, straight away | `ujust bc250-governor disable` / `enable` |
+
+## Game Mode GPU clock controls
+
+Stock, Manual GPU Clock in the Quick Access Menu fails: the kernel driver can't set the BC-250's clocks the way `steamos-manager` asks, and the governor would override them. The image lets the governor run these controls through `steamos-manager`'s remote interfaces:
+
+| Part | Change |
+| --- | --- |
+| `/usr/share/steamos-manager/devices/bc-250.toml` | `driver = "none"`, so `steamos-manager` uses the governor |
+| `/etc/steamos-manager/remotes.d/bc250-governor.toml` | Points `steamos-manager` at the governor |
+
+| Setting | Effect |
+| --- | --- |
+| Manual GPU Clock off | The governor scales clocks, 1000 to 1850 MHz by default |
+| Manual GPU Clock on | Fixed clock from the slider, 1000 to 2000 MHz in steps of 100 |
+
+```bash
+steamosctl get-gpu-performance-level
+steamosctl get-manual-gpu-clock-min
+steamosctl get-manual-gpu-clock-max
+```
+
+| To | Run |
+| --- | --- |
+| Turn off (Game Mode shows no GPU clock controls) or on, after a reboot | `ujust bc250-game-mode-gpu disable` / `enable` |
 
 ## Temperature sensors and fan control
 

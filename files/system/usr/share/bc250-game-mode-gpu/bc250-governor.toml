@@ -1,0 +1,3 @@
+[GpuPerformanceLevel1]
+bus_name = "com.cyanskillfish.Governor"
+object_path = "/com/cyanskillfish/Governor/SteamOSManager"

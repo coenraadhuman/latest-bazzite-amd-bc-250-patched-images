@@ -6,7 +6,8 @@ This repository is forked from [62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Imag
 | --- | --- | --- |
 | Bazzite channels | `stable`, `testing`, `unstable` | `stable` only |
 | Variants | Deck, GNOME, KDE | Deck, Deck GNOME, KDE, GNOME, DX, DX GNOME |
-| GPU governor | `cyan-skillfish-governor-smu` | `cyan-skillfish-governor-smu` |
+| GPU governor | `cyan-skillfish-governor-smu` | `cyan-skillfish-governor-smu` built from [this project's fork](https://github.com/coenraadhuman/cyan-skillfish-governor/tree/smu), with no runtime clock below the config minimum |
+| Game Mode GPU clock controls | Shown, but every change fails | Work through the GPU governor, 1000 to 2000 MHz (`ujust bc250-game-mode-gpu`) |
 | Experimental 40CU images | Yes | No |
 | Sensors and fan control | Manual setup, read-only `nct6683` | `nct6687` loaded by the image |
 | VRM power sensors | Not included | `bc250_vrm` driver, can be turned off with `ujust bc250-vrm disable` |

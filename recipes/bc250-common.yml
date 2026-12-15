@@ -47,6 +47,8 @@ modules:
 
   - type: script
     scripts:
+      - build-governor.sh
+      - configure-game-mode-gpu.sh
       - build-bc250-vrm.sh
       - build-bc250-memcfg.sh
       - install-mangohud.sh
