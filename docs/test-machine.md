@@ -9,9 +9,9 @@ Starting out? Copy a build known to work. Experienced? Judge how close your setu
 | Part | On my board |
 | --- | --- |
 | Board | ASRock AMD BC-250 (`/sys/class/dmi/id/board_name`) |
-| BIOS | Modded American Megatrends P3.00, dated 09-12-2021, flashed from USB. P3.00 is the version the [BC-250 guide recommends](https://elektricm.github.io/amd-bc250-docs/bios/flashing/). |
+| BIOS | MeiMeiDXE-T-v2, a mod of American Megatrends P3.00 dated 09-12-2021 (SMU firmware 88.6.0), flashed from USB. It adds the chipset menu and unlocks 8 cores every boot. See [BIOS](bios.md). |
 | BIOS settings | 6 GB VRAM split [set in the BIOS menu](fixes.md#setting-the-split-in-the-bios-menu-instead). BIOS ACPI fix off, so only the image's tables load ([why](install.md#coming-from-manual-fixes)). Secure Boot off. |
-| CPU | AMD BC-250, 16 threads visible, 800–3200 MHz from the image's ACPI fix |
+| CPU | AMD BC-250, 8 cores and 16 threads from the BIOS's unlock (stock: 6 and 12), 800–3200 MHz from the image's ACPI fix |
 | GPU | AMD Cyan Skillfish `[1002:13fe]` |
 | Memory | 16 GB GDDR6 shared by CPU and GPU, 6 GB VRAM split. What Linux and the GPU see is under [software](#software). |
 | Storage | Sabrent 1 TB NVMe SSD in the M.2 slot: Bazzite, games and the image's swap file (`/var/swap/swapfile`, used by zswap) |

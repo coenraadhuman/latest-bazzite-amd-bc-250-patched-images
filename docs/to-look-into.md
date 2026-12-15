@@ -21,4 +21,7 @@ From reviewing the community toolkits. Each would be an opt-in `ujust bc250-*` c
 | Idea | Why it might be worth it |
 | --- | --- |
 | CPU overclock ([bc250-collective/bc250_smu_oc](https://github.com/bc250-collective/bc250_smu_oc)) | Higher CPU clocks through the SMU. Needs good cooling and a stable PSU. |
+| BIOS base in `ujust bc250-check` | Report P3.00 or P5.00 from the SMU firmware version, which mods keep. See [BIOS](bios.md#which-base-a-board-runs). |
+| 8-core unlock (`ujust bc250-cores`) | The SMU steps MeiMeiDXE runs at boot, from Linux, for stock BIOSes. A cold boot undoes it ([guide](https://elektricm.github.io/amd-bc250-docs/system/8core-unlock/)). |
+| ReBAR from Linux | The GPU BAR is 256 MB, and only the Discord-only P5.00_clv BIOS offers ReBAR. Untested whether Linux can resize it. |
 | Bluetooth ERTM (`bluetooth.disable_ertm=0`), not planned | [RobertoTorino/bc250-bazzite](https://github.com/RobertoTorino/bc250-bazzite/tree/main/apps/quickfix) turns ERTM on for Bluetooth file transfers. Bazzite turns it off on purpose (`bluetooth.disable_ertm=1`, from `bazzite-hardware-setup`) because Xbox Wireless controllers on older firmware often won't pair or stay connected with it on. It would trade controller support for file transfers. |

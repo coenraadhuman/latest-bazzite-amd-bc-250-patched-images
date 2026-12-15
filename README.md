@@ -82,6 +82,7 @@ The aim is a BC-250 that works out of the box with Bazzite for anyone, so please
 | Install, coming from manual fixes, updates, rollback | [docs/install.md](docs/install.md) |
 | What each fix does, how to check and change it | [docs/fixes.md](docs/fixes.md) |
 | Rebase 404s, Sunshine crashes | [docs/troubleshooting.md](docs/troubleshooting.md) |
+| BIOS versions, P3.00 or P5.00, why no custom BIOS | [docs/bios.md](docs/bios.md) |
 | Projects this builds on | [docs/references.md](docs/references.md) |
 | Projects and ideas being evaluated | [docs/to-look-into.md](docs/to-look-into.md) |
 | Differences from the 62fixolab images | [docs/compared-with-upstream.md](docs/compared-with-upstream.md) |
