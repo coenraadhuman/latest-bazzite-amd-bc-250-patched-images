@@ -4,12 +4,15 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from bc250_packages import CHANNELS, FAMILY_ORDER, Repository
-from ghcr_images import unique_package_commit_tag
+from bc250_packages import FAMILY_ORDER, Repository
+from release_changes import Commit, render_changes
+from release_components import render_components
 
 README = Path(__file__).resolve().parent.parent / "README.md"
 FIXES_HEADING = "What every image adds:"
 RELATIVE_LINK = re.compile(r"\]\((?!https?://)([^)]+)\)")
+BAZZITE_RELEASES = "https://github.com/ublue-os/bazzite/releases/tag"
+PACKAGE_PREFIX = "bazzite-bc250-patched-"
 RELEASE_ONLY_ITEMS = [
     "| Steam's OS update channel stays on Stable | It can't switch you off the BC-250 image | — |",
     "| Signed images | For `ostree-image-signed` rebases | — |",
@@ -17,10 +20,15 @@ RELEASE_ONLY_ITEMS = [
 
 
 @dataclass(frozen=True)
-class Build:
-    date_display: str
-    commit: str | None
+class Release:
+    version: str
+    previous: str | None
+    target: str
     run_url: str | None
+
+    @property
+    def title(self) -> str:
+        return f"{self.version}: BC-250 Stable (F{self.version})"
 
 
 def image_fixes(repository: Repository, readme: Path = README) -> list[str]:
@@ -37,85 +45,59 @@ def image_fixes(repository: Repository, readme: Path = README) -> list[str]:
     return fixes
 
 
-def family_label(families: set[str]) -> str:
-    return "/".join(family for family in FAMILY_ORDER if family in families)
+def bases_by_version(entries: list[dict]) -> dict[str, list[str]]:
+    bases: dict[str, list[str]] = {}
+    for entry in sorted(entries, key=lambda entry: FAMILY_ORDER.index(entry["family"])):
+        bases.setdefault(entry["base_version"], []).append(entry["family"])
+    return bases
 
 
-def family_rank(families: set[str]) -> int:
-    ranks = [FAMILY_ORDER.index(family) for family in families if family in FAMILY_ORDER]
-    return min(ranks) if ranks else len(FAMILY_ORDER)
+def bazzite_links(entries: list[dict]) -> str:
+    bases = bases_by_version(entries)
+    links = [f"[`{base}`]({BAZZITE_RELEASES}/{base})" for base in sorted(bases)]
+    if len(bases) == 1:
+        return links[0]
+    return ", ".join(f"{link} ({', '.join(bases[base])})" for link, base in zip(links, sorted(bases)))
 
 
-def base_version_summary(entries: list[dict]) -> str:
-    parts: list[str] = []
-    for channel in CHANNELS:
-        families_by_base: dict[str, set[str]] = {}
-        for entry in entries:
-            if entry["channel"] == channel["channel"]:
-                families_by_base.setdefault(entry["base_version"], set()).add(entry["family"])
-        if not families_by_base:
-            continue
-        ordered = sorted(families_by_base.items(), key=lambda item: (family_rank(item[1]), item[0]))
-        bases = ", ".join(f"{family_label(families)} `{base}`" for base, families in ordered)
-        parts.append(f"{channel['label']}: {bases}")
-    return "; ".join(parts)
-
-
-def channel_entries(entries: list[dict], channel: str) -> list[dict]:
-    return [entry for entry in entries if entry["channel"] == channel and entry["kind"] == "normal"]
-
-
-def install_block(repository: Repository, entry: dict) -> list[str]:
+def intro_section(release: Release, entries: list[dict]) -> list[str]:
+    since = (
+        f"From previous version `{release.previous}` there have been the following changes."
+        if release.previous
+        else "This is the first release."
+    )
     return [
-        f"{entry['variant']}:",
+        f"This is an automatically generated changelog for release `{release.version}`.",
         "",
-        "```bash",
-        f"rpm-ostree rebase ostree-image-signed:docker://{repository.image_ref(entry['name'], 'latest')}",
-        "systemctl reboot",
-        "```",
+        f"Built on Bazzite {bazzite_links(entries)}. {since}",
         "",
     ]
 
 
-def markdown_table(repository: Repository, entries: list[dict]) -> str:
-    lines = [
-        "| Variant | Bazzite base | Image | Exact tag | Digest |",
-        "| --- | --- | --- | --- | --- |",
+def changes_section(repository: Repository, release: Release, entries: list[dict], commits: list[Commit]) -> list[str]:
+    changes = render_changes(repository, commits) or [f"No BC-250 changes since `{release.previous}`.", ""]
+    bazzite = [
+        "### Bazzite changes",
+        f"Kernel, Mesa, packages and Bazzite's own commits: the Bazzite release notes for {bazzite_links(entries)}.",
+        "",
     ]
+    return ["### BC-250 changes", *changes, *bazzite]
+
+
+def images_section(repository: Repository, entries: list[dict]) -> list[str]:
+    lines = ["### Images", "| Variant | Image | Version tag | Digest |", "| --- | --- | --- | --- |"]
     for entry in entries:
         image = repository.image(entry["name"])
         lines.append(
-            f"| {entry['variant']} | `{entry['base_version']}` | [`{image}`]({repository.package_url(entry['name'])}) | "
-            f"`{entry['exact_tag']}` | `{entry['digest']}` |"
+            f"| {entry['variant']} | [`{image}`]({repository.package_url(entry['name'])}) | "
+            f"`{entry['base_version']}` | `{entry['digest']}` |"
         )
-    return "\n".join(lines)
-
-
-def header_section(repository: Repository, build: Build, entries: list[dict]) -> list[str]:
-    lines = [
-        f"# Bazzite BC-250 Patched Images {build.date_display}",
-        "",
-        "New Bazzite AMD BC-250 patched image batch published to GHCR.",
-        "",
-        "> [!IMPORTANT]",
-        "> These are OCI images, not ISOs. Install stock Bazzite first, then rebase to one of these images.",
-        f"> Coming from stock Bazzite, follow the install steps: {repository.doc_url('docs/install.md')}",
-        "",
-        "## What changed",
-        "",
-        f"- Built on Bazzite base versions: {base_version_summary(entries)}.",
-    ]
-    published = {entry["family"] for entry in entries if entry["kind"] == "normal"}
-    if published:
-        lines.append(f"- Published images: {', '.join(family for family in FAMILY_ORDER if family in published)}.")
-    return lines
+    return [*lines, ""]
 
 
 def fixes_section(repository: Repository) -> list[str]:
     return [
-        "",
-        "## Included in every image",
-        "",
+        "### What every image adds",
         "Every fix is on by default. Fixes with a `ujust` command can be turned off with it. Check them all with `ujust bc250-check`.",
         "",
         *image_fixes(repository),
@@ -124,58 +106,38 @@ def fixes_section(repository: Repository) -> list[str]:
     ]
 
 
-def channel_section(repository: Repository, channel: dict, entries: list[dict]) -> list[str]:
-    title = "Recommended stable images" if channel["channel"] == "stable" else f"{channel['label']} images"
-    lines = [
-        f"## {title}",
-        "",
-        "Pick the image that matches the Bazzite image you would otherwise install.",
-        "",
-        markdown_table(repository, entries),
-        "",
-        f"### Switch to signed {channel['label'].lower()} images",
-        "",
-        "Run these after the first, unverified rebase from the install steps, or to move between variants of the same desktop.",
-        "",
-    ]
-    for entry in entries:
-        lines.extend(install_block(repository, entry))
-    lines.extend(["Pin this exact build by replacing `latest` with the exact tag from the table above.", ""])
-    return lines
-
-
-def links_section(repository: Repository, entries: list[dict]) -> list[str]:
+def rebase_section(repository: Repository, release: Release, entries: list[dict]) -> list[str]:
+    variants = ", ".join(f"`{entry['name'].removeprefix(PACKAGE_PREFIX)}`" for entry in entries)
+    image = repository.image(f"{PACKAGE_PREFIX}<variant>")
     return [
-        "## Documentation",
+        "### How to rebase",
+        f"Coming from stock Bazzite, follow the [install steps]({repository.doc_url('docs/install.md')}) first. "
+        f"Then, with `<variant>` one of {variants}:",
+        "```bash",
+        f"rpm-ostree rebase ostree-image-signed:docker://{image}:latest",
+        "```",
+        f"To pin this version, replace `latest` with `{release.version}`.",
         "",
-        f"- Main README: {repository.url}",
-        f"- Install, first unverified rebase, rollback: {repository.doc_url('docs/install.md')}",
-        f"- Included fixes and how to check them: {repository.doc_url('docs/fixes.md')}",
-        "",
-        "## Package pages",
-        "",
-        *(f"- {repository.package_url(entry['name'])}" for entry in entries),
     ]
 
 
-def source_section(build: Build, entries: list[dict]) -> list[str]:
-    lines = ["", "## Source build", ""]
-    if build.run_url:
-        lines.append(f"- Workflow run: {build.run_url}")
-    if build.commit:
-        lines.append(f"- Commit: `{build.commit}`")
-    elif commit_tag := unique_package_commit_tag(entries):
-        lines.append(f"- Package commit tag: `{commit_tag}`")
-    lines.append(f"- Build date: `{build.date_display}`")
+def source_section(release: Release) -> list[str]:
+    lines = ["### Source build", f"- Commit: `{release.target}`"]
+    if release.run_url:
+        lines.append(f"- Workflow run: {release.run_url}")
     return lines
 
 
-def render_notes(repository: Repository, build: Build, entries: list[dict]) -> str:
-    lines = header_section(repository, build, entries) + fixes_section(repository)
-    for channel in CHANNELS:
-        normal = channel_entries(entries, channel["channel"])
-        if normal:
-            lines.extend(channel_section(repository, channel, normal))
-    lines.extend(links_section(repository, entries))
-    lines.extend(source_section(build, entries))
+def render_notes(repository: Repository, release: Release, entries: list[dict], commits: list[Commit]) -> str:
+    lines = [
+        *intro_section(release, entries),
+        *changes_section(repository, release, entries, commits),
+        "### BC-250 components",
+        *render_components(repository, release.target),
+        "",
+        *images_section(repository, entries),
+        *fixes_section(repository),
+        *rebase_section(repository, release, entries),
+        *source_section(release),
+    ]
     return "\n".join(lines).rstrip() + "\n"

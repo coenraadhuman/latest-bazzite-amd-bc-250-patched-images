@@ -79,6 +79,10 @@ Short, lowercase subjects starting with a type:
 
 Example: `feat: add a fan curve that follows the hotter of the cpu and gpu`. Use the subject as the pull request title; describe what changed, why, and what you tested on which board.
 
+## Releases
+
+CI publishes a release after building images, named after their Bazzite version (e.g. `45.20261215`), and tags the images with it. A new Bazzite base makes a new release. A change here on the same Bazzite updates that release and moves its tag. The notes group the commits since the previous release by type, so the commit subject is what users read. `scripts/publish-release.py` without `--publish` writes the notes to `release-preview/` for a preview.
+
 You never need a signing key: CI signs images after I merge.
 
 ## Security

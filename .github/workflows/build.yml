@@ -206,30 +206,26 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      packages: read
+      packages: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6.0.2
         with:
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Publish grouped release
+      - name: Log in to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "${GH_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+
+      - name: Publish or update the release
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          set -euo pipefail
-
-          release_date="$(scripts/generate-release-notes.py --owner "${{ github.repository_owner }}" --list-dates | tail -n 1)"
-          if [[ -z "$release_date" ]]; then
-            echo "No dated image tags found in GHCR" >&2
-            exit 1
-          fi
-          echo "Publishing the release for the images tagged ${release_date}"
-
-          scripts/publish-release.sh \
-            --date "${release_date}" \
-            --owner "${{ github.repository_owner }}" \
+          scripts/publish-release.py \
+            --owner "${GITHUB_REPOSITORY_OWNER}" \
             --repo "${{ github.event.repository.name }}" \
             --target "${GITHUB_SHA}" \
             --run-url "${RUN_URL}" \

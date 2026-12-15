@@ -9,6 +9,8 @@ import os
 import subprocess
 from pathlib import Path
 
+from ghcr_images import labels_from_image_json
+
 NORMAL_RECIPES = {
     "deck": ("bazzite-deck-patched.yml", "bazzite-bc250-patched-deck"),
     "deck-gnome": ("bazzite-deck-gnome-patched.yml", "bazzite-bc250-patched-deck-gnome"),
@@ -20,7 +22,6 @@ NORMAL_RECIPES = {
 
 BASE_DIGEST_LABEL = "org.opencontainers.image.base.digest"
 INPUTS_LABEL = "bc250.build-inputs"
-PLATFORM = "linux/amd64"
 
 
 def read_current_entries(path: Path) -> list[dict[str, str]]:
@@ -51,15 +52,6 @@ def channel_package_name(base_name: str, channel: str) -> str:
     if channel == "stable":
         return base_name
     return f"{base_name}-{channel}"
-
-
-def labels_from_image_json(text: str) -> dict[str, str]:
-    image = json.loads(text) if text.strip() else {}
-    if not isinstance(image, dict):
-        return {}
-    if "config" not in image:
-        image = image.get(PLATFORM) or {}
-    return (image.get("config") or {}).get("Labels") or {}
 
 
 def published_labels(owner: str, package: str) -> dict[str, str]:

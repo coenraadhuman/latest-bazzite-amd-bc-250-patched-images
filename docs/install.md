@@ -82,6 +82,8 @@ My fan curve keeps the GPU below 85 °C, where the [BC-250 docs](https://elektri
 ## Updates
 
 - New images are published shortly after each Bazzite stable release. Like any Bazzite system, they download in the background and apply on the next reboot, checked against this repository's signing key.
+- Each [release](https://github.com/coenraadhuman/latest-bazzite-amd-bc-250-patched-images/releases) has the version of the Bazzite it's built on, e.g. `45.20261215`. Its notes list the BC-250 changes since the previous release and link Bazzite's own release notes. A BC-250 change on the same Bazzite updates that release.
+- Pin a version by rebasing to its tag instead of `latest`, e.g. `bazzite-bc250-patched-deck-gnome:45.20261215`. It stays on that Bazzite and only gets BC-250 changes released for it, until you rebase back to `latest`.
 - Update now: Settings → System → Check for updates in Game Mode, or `ujust update`.
 - Steam's OS update channel stays on Stable, because these images only follow stable. Picking another channel there won't move you off the BC-250 image.
 - An update that adds a BC-250 kernel argument applies it on the next boot and reboots once. Arguments you removed stay removed.
