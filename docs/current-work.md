@@ -201,6 +201,24 @@ Image changes, 15-12-2026, not yet built by CI:
 
 Next: push the governor fork's `smu` branch, pin its commit in `build-governor.sh`, then build the image and test it on the board.
 
+## Step 3 progress
+
+Under load in auto mode, with the governor between 1400 and 1700 MHz:
+
+| Source | GPU clock | VRAM clock |
+| --- | --- | --- |
+| `gpu_metrics` (firmware) | Follows the governor | 450 MHz, fixed |
+| `pp_dpm_sclk` / `pp_dpm_mclk` | Follows the governor | 450 MHz, one level |
+| hwmon `freq1` (`sclk`), MangoHud's source | Follows the governor | No `freq2` |
+
+At 1850 MHz the driver's `vddgfx` reads 918 mV and the VRM 904 to 918 mV. Stock MangoHud turns efficiency off at level 4 on every GPU.
+
+| Reading | Now |
+| --- | --- |
+| GPU clock, GPU voltage | Shown |
+| VRAM clock (fixed 450 MHz), power limit (no cap), junction, VRAM and RAM temperature (no sensors) | Hidden |
+ Tested in Game Mode with a build of the patch: level 3 shows the GPU clock, level 4 the clock and voltage, all matching the sensors. Steam's `nis_steam_sharpness` option is unknown to MangoHud 0.8.4, stock as well: harmless.
+
 Steps 2 and 4 could use the same route: `FanControl1` and `PerformanceProfile1` are also remote interfaces.
 
 ## Open items

@@ -230,7 +230,7 @@ diff -ruN a/src/net.cpp b/src/net.cpp
 diff -ruN a/src/overlay_params.cpp b/src/overlay_params.cpp
 --- a/src/overlay_params.cpp	2026-12-11 13:12:08.953825389 +0000
 +++ b/src/overlay_params.cpp	2026-12-11 13:15:02.024624123 +0000
-@@ -1345,6 +1345,16 @@
+@@ -1345,6 +1345,15 @@
           add_to_options(params, "battery", "1");
           add_to_options(params, "hdr", "1");
           add_to_options(params, "debug", "0");
@@ -241,22 +241,18 @@ diff -ruN a/src/overlay_params.cpp b/src/overlay_params.cpp
 +         for (auto gpu : gpus->available_gpus) {
 +            if (gpu->device_id == 0x13fe){
 +               add_to_options(params, "gpu_mem_clock", "0");
-+               add_to_options(params, "gpu_core_clock", "0");
 +            }
 +         }
           break;
  
        case 4:
-@@ -1395,6 +1405,16 @@
+@@ -1395,6 +1404,13 @@
              if (gpu->device_id == 0x1681 || gpu->device_id == 0x15bf){
                 add_to_options(params, "gpu_power_limit", "0");
              }
 +            if (gpu->device_id == 0x13fe){
 +               add_to_options(params, "gpu_junction_temp", "0");
-+               add_to_options(params, "gpu_voltage", "0");
 +               add_to_options(params, "gpu_mem_temp", "0");
-+               add_to_options(params, "gpu_efficiency", "0");
-+               add_to_options(params, "gpu_core_clock", "0");
 +               add_to_options(params, "gpu_mem_clock", "0");
 +               add_to_options(params, "gpu_power_limit", "0");
 +               add_to_options(params, "ram_temp", "0");

@@ -324,9 +324,11 @@ The Steam performance overlay is MangoHud. Stock MangoHud shows wrong values on 
 | CPU and GPU watts | GPU firmware figures, wrong (about 5 W and 1 W in a game) | The [VRM sensors](#vrm-sensors), averaged over about 1 second |
 | CPU temperature | GPU firmware figure, wrong (about 5 °C) | The CPU's own `k10temp` sensor |
 | GPU temperature | GPU firmware figure, a few degrees low | The GPU's edge sensor, as `sensors` shows it |
-| GPU and VRAM clock | Wrong, the driver reports nonsense | Hidden |
+| GPU clock | Hidden | Shown, from the driver's `sclk` sensor, which matches the GPU firmware |
+| VRAM clock | Wrong, always 450 MHz | Hidden |
 | GPU power limit | Shows 0 W | Hidden |
-| Junction, memory and RAM temperature, GPU voltage | 0 °C or nonsense, no sensors | Hidden, as on the Steam Deck |
+| GPU voltage (level 4) | Hidden | Shown: the driver's set voltage, which the VRM confirms |
+| Junction, VRAM and RAM temperature | 0 °C, no sensors | Hidden, as on the Steam Deck |
 | Fan speed (level 4) | Hidden | The board fan from the [Nuvoton sensor](#temperature-sensors-and-fan-control) |
 | Network (level 4) | Every interface, also Podman's virtual ones | Only the network cards |
 
