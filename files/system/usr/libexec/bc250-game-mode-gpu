@@ -4,7 +4,19 @@ source /usr/libexec/bc250-lib
 
 remote="/usr/share/bc250-game-mode-gpu/bc250-governor.toml"
 link="/etc/steamos-manager/remotes.d/bc250-governor.toml"
+profile="/usr/share/steamos-manager/devices/bc-250.toml"
 governor_unit="cyan-skillfish-governor-smu.service"
+
+in_image() {
+    [[ -f "${profile}" ]]
+}
+
+require_in_image() {
+    if ! in_image; then
+        echo "Game Mode GPU clock controls are only in the deck images." >&2
+        exit 1
+    fi
+}
 
 is_enabled() {
     [[ -L "${link}" ]]
@@ -16,6 +28,10 @@ serves_interface() {
 }
 
 show_status() {
+    if ! in_image; then
+        echo "bc250-game-mode-gpu: not in this image, only in the deck images"
+        return
+    fi
     if is_enabled; then
         echo "bc250-game-mode-gpu: enabled, Game Mode's GPU clock controls use the GPU governor"
     else
@@ -29,7 +45,9 @@ show_status() {
 }
 
 check() {
-    if ! is_enabled; then
+    if ! in_image; then
+        not_here "Game Mode GPU clock controls: only in the deck images"
+    elif ! is_enabled; then
         off "Game Mode GPU clock controls" "ujust bc250-game-mode-gpu disable"
     elif [[ ! -f "${remote}" ]]; then
         fail "Game Mode GPU clock controls: missing from the image"
@@ -45,12 +63,14 @@ check() {
 
 case "${1:-status}" in
     enable)
+        require_in_image
         require_root "$@"
         mkdir -p "$(dirname "${link}")"
         ln -sf "${remote}" "${link}"
         echo "Game Mode's GPU clock controls use the GPU governor after a reboot."
         ;;
     disable)
+        require_in_image
         require_root "$@"
         rm -f "${link}"
         echo "Game Mode shows no GPU clock controls after a reboot. The GPU governor keeps scaling clocks."

@@ -12,7 +12,7 @@ What every image adds:
 | Fix | What it does | Turn off |
 | --- | --- | --- |
 | GPU frequency scaling | `cyan-skillfish-governor-smu`, built from this project's fork, incl. the MangoHud/radeontop `655%` GPU usage fix | `ujust bc250-governor disable` |
-| Game Mode GPU clock controls | Manual GPU Clock in the Quick Access Menu works, from 1000 to 2000 MHz, run by the GPU governor | `ujust bc250-game-mode-gpu disable` |
+| Game Mode GPU clock controls | Deck images: Manual GPU Clock in the Quick Access Menu works, from 1000 to 2000 MHz, run by the GPU governor | `ujust bc250-game-mode-gpu disable` |
 | Sensors and fan control | `nct6687` for temperatures and fans, `bc250_vrm` for CPU/GPU power, current and VRM temperatures | `ujust bc250-vrm disable` (VRM driver) |
 | CPU power management | `e-tho/bc250-acpi-fix` tables: CPU idle states and frequency scaling | No switch |
 | No sleep | The BC-250 often doesn't wake up from it | `ujust bc250-no-sleep disable` |

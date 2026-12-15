@@ -33,7 +33,7 @@ The loop covers `card0` and `card1`, since the GPU can be either.
 
 ## Game Mode GPU clock controls
 
-Stock, Manual GPU Clock in the Quick Access Menu fails: the kernel driver can't set the BC-250's clocks the way `steamos-manager` asks, and the governor would override them. The image lets the governor run these controls through `steamos-manager`'s remote interfaces:
+Stock, Manual GPU Clock in the Quick Access Menu fails: the kernel driver can't set the BC-250's clocks the way `steamos-manager` asks, and the governor would override them. The deck images let the governor run these controls through `steamos-manager`'s remote interfaces. The desktop images have no `steamos-manager`, so they leave this out.
 
 | Part | Change |
 | --- | --- |

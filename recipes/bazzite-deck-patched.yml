@@ -15,3 +15,6 @@ stages:
 
 modules:
   - from-file: bc250-common.yml
+  - type: script
+    scripts:
+      - configure-game-mode-gpu.sh
