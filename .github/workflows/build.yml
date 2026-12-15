@@ -1,7 +1,7 @@
 name: Build Bazzite BC-250
 on:
   schedule:
-    - cron: "40 8 * * *"
+    - cron: "17 * * * *"
   push:
     branches:
       - main
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       force_build:
-        description: "Build packages even if Bazzite channel digests did not change"
+        description: "Build every image even if Bazzite and the build inputs did not change"
         required: false
         type: boolean
         default: false
@@ -24,9 +24,6 @@ jobs:
     name: Check Bazzite channel digests
     runs-on: ubuntu-latest
     outputs:
-      cache-hit: ${{ steps.base-digest-cache.outputs.cache-hit }}
-      cache-key: ${{ steps.base-digests.outputs.cache-key }}
-      digests-tsv: ${{ steps.base-digests.outputs.digests-tsv }}
       normal-matrix: ${{ steps.build-plan.outputs.normal-matrix }}
       normal-count: ${{ steps.build-plan.outputs.normal-count }}
       should-build: ${{ steps.build-plan.outputs.should-build }}
@@ -39,7 +36,6 @@ jobs:
       - name: Resolve base image digests
         id: base-digests
         run: |
-          mkdir -p .base-image-digests
           mkdir -p .current-base-image-digests
           : > .current-base-image-digests/digests.tsv
 
@@ -76,24 +72,6 @@ jobs:
 
           cat .current-base-image-digests/digests.tsv
 
-          cache_key="bazzite-channel-digests-$(sha256sum .current-base-image-digests/digests.tsv | awk '{print $1}')"
-          echo "cache-key=${cache_key}" >> "${GITHUB_OUTPUT}"
-          {
-            echo "digests-tsv<<EOF"
-            cat .current-base-image-digests/digests.tsv
-            echo "EOF"
-          } >> "${GITHUB_OUTPUT}"
-
-      - name: Restore base digest cache
-        id: base-digest-cache
-        uses: actions/cache/restore@v5.0.5
-        with:
-          path: .base-image-digests
-          key: ${{ steps.base-digests.outputs.cache-key }}
-          restore-keys: |
-            bazzite-channel-digests-
-            bazzite-stable-digests-
-
       - name: Prepare build matrices
         id: build-plan
         run: |
@@ -102,14 +80,13 @@ jobs:
             force_args+=(--force)
           fi
 
-          previous_file=".base-image-digests/digests.tsv"
-          if [[ ! -f "$previous_file" && -f ".base-image-digests/digests.txt" ]]; then
-            previous_file=".base-image-digests/digests.txt"
-          fi
+          inputs_hash="$(git ls-files -s -- recipes files ':(exclude)*.md' | sha256sum | cut -d' ' -f1)"
+          echo "Build inputs: ${inputs_hash}"
 
           scripts/prepare-build-matrices.py \
             --current .current-base-image-digests/digests.tsv \
-            --previous "$previous_file" \
+            --owner "${GITHUB_REPOSITORY_OWNER,,}" \
+            --inputs-hash "${inputs_hash}" \
             "${force_args[@]}"
         env:
           FORCE_BUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.force_build == true }}
@@ -188,7 +165,8 @@ jobs:
             --recipe "recipes/${{ matrix.recipe }}" \
             --output "$generated_recipe" \
             --channel "${{ matrix.channel }}" \
-            --name "${{ matrix.image_name }}"
+            --name "${{ matrix.image_name }}" \
+            --label "bc250.build-inputs=${{ matrix.inputs_hash }}"
 
           bluebuild build -v "$generated_recipe"
 
@@ -218,31 +196,6 @@ jobs:
 
           docker rmi "$image"
 
-
-  save-base-digests:
-    name: Save Bazzite channel digest cache
-    needs:
-      - base-digests
-      - bluebuild
-    if: always() && needs.base-digests.outputs.should-build == 'true' && (needs.bluebuild.result == 'success' || needs.bluebuild.result == 'skipped')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Record base image digests
-        run: |
-          mkdir -p .base-image-digests
-
-          cat > .base-image-digests/digests.tsv <<'EOF'
-          ${{ needs.base-digests.outputs.digests-tsv }}
-          EOF
-
-          sed -i 's/^          //' .base-image-digests/digests.tsv
-          cat .base-image-digests/digests.tsv
-
-      - name: Save base digest cache
-        uses: actions/cache/save@v5.0.5
-        with:
-          path: .base-image-digests
-          key: ${{ needs.base-digests.outputs.cache-key }}
 
   publish-release:
     name: Publish GitHub Release

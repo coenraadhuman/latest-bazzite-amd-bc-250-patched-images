@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 
@@ -24,12 +25,28 @@ def replace_prefixed_line(lines: list[str], prefix: str, replacement: str) -> li
     return rendered
 
 
+def add_labels(lines: list[str], labels: list[str]) -> list[str]:
+    if not labels:
+        return lines
+    if any(line.startswith("labels:") for line in lines):
+        raise SystemExit("The recipe already has labels; merge them in render-channel-recipe.py.")
+    rendered = ["labels:"]
+    for label in labels:
+        key, separator, value = label.partition("=")
+        if not separator or not key:
+            raise SystemExit(f"Invalid label {label!r}, expected KEY=VALUE.")
+        rendered.append(f"  {key}: {json.dumps(value)}")
+    insert_at = next(index for index, line in enumerate(lines) if line.startswith("image-version:")) + 1
+    return lines[:insert_at] + rendered + lines[insert_at:]
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--recipe", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--channel", required=True)
     parser.add_argument("--name", required=True)
+    parser.add_argument("--label", action="append", default=[], metavar="KEY=VALUE")
     return parser.parse_args()
 
 
@@ -45,6 +62,7 @@ def main() -> int:
         else line
         for line in lines
     ]
+    lines = add_labels(lines, args.label)
 
     args.output.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Rendered {args.output} for {args.name}:{args.channel}")
