@@ -6,6 +6,10 @@ targets=(sleep.target suspend.target hibernate.target hybrid-sleep.target suspen
 sleep_override="/etc/systemd/sleep.conf.d/bc250-no-sleep.conf"
 logind_override="/etc/systemd/logind.conf.d/bc250-no-sleep.conf"
 
+watchdog_armed() {
+    [[ "$(systemctl show -p RuntimeWatchdogUSec --value 2>/dev/null || true)" != "0" && -e /dev/watchdog0 ]]
+}
+
 show_status() {
     local target
     if [[ -f "${sleep_override}" ]]; then
@@ -41,6 +45,9 @@ disable_no_sleep() {
     printf '[Login]\n' >"${logind_override}"
     systemctl unmask "${targets[@]}"
     echo "Sleep is allowed again. Reboot to apply it everywhere: systemctl reboot"
+    if watchdog_armed; then
+        echo "The hardware watchdog resets a sleeping board after at most 60 seconds. To let it sleep for longer: ujust bc250-watchdog disable"
+    fi
 }
 
 case "${1:-status}" in

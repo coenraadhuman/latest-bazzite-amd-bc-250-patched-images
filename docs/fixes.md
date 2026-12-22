@@ -349,3 +349,5 @@ The BC-250 only has `s2idle` and often doesn't wake from it: after sitting idle 
 | Check | `ujust bc250-no-sleep status` |
 | Allow sleep (if a BIOS or kernel makes resume reliable), then reboot | `ujust bc250-no-sleep disable` |
 | Block sleep again | `ujust bc250-no-sleep enable` |
+
+The [hardware watchdog](#hardware-watchdog) keeps counting while the board sleeps, so it resets a sleeping board after at most 60 seconds. To let it sleep for longer, also run `ujust bc250-watchdog disable`. What was tested so far: [sleep investigation](current-work.md#sleep-investigation).
