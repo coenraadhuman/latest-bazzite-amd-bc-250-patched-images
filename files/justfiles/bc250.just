@@ -3,6 +3,11 @@
 bc250-zswap ACTION="status" SIZE="auto":
     @/usr/libexec/bc250-zswap "{{ ACTION }}" "{{ SIZE }}"
 
+[doc("Fan curve following the hotter of the CPU and GPU; stands aside for CoolerControl. On by default. Use: ujust bc250-fan enable|disable|status")]
+[group("bc250")]
+bc250-fan ACTION="status":
+    @/usr/libexec/bc250-fan "{{ ACTION }}"
+
 [doc("VRM sensor driver: CPU and GPU voltage, current, power and VRM temperature. On by default. Use: ujust bc250-vrm enable|disable|status")]
 [group("bc250")]
 bc250-vrm ACTION="status":

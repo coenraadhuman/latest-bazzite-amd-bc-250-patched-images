@@ -18,3 +18,4 @@ modules:
   - type: script
     scripts:
       - configure-game-mode-gpu.sh
+      - configure-game-mode-fan.sh

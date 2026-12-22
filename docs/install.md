@@ -74,7 +74,7 @@ Nothing else is needed to start gaming. On my [test machine](test-machine.md) I 
 | What | Why |
 | --- | --- |
 | [Gear Lever](https://github.com/mijorus/gearlever), from the Bazaar app store | Installs and updates the AppImage of [SavageWindRecomp](https://github.com/Revivedx/SavageWindRecomp) |
-| CoolerControl: `ujust install-coolercontrol` | Better fan control than the board's default curve |
+| CoolerControl: `ujust install-coolercontrol` | My own fan curve; the image's [fan curve](fixes.md#fan-curve) stands aside for it |
 | [Syncthing](https://syncthing.net/), with Homebrew: `brew install syncthing`, then `brew services start syncthing` | Syncs files between devices, started at login |
 
 My fan curve keeps the GPU below 85 °C, where the [BC-250 docs](https://elektricm.github.io/amd-bc250-docs/hardware/cooling/#temperature-targets) say it may throttle, aiming never to pass 80 °C. The stock heatsink is made for rack airflow and [needs active cooling](https://elektricm.github.io/amd-bc250-docs/hardware/cooling/#stock-configuration) on a desk.

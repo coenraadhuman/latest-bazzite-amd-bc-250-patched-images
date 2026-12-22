@@ -262,5 +262,5 @@ Measured on 22-12-2026: about 52 s from power-on to the Steam UI.
 
 | Item | Note |
 | --- | --- |
-| Quiet fan curve in the BIOS | Values agreed (30 % to 50 °C, 40 % at 60, 55 % at 70, 75 % at 78, 100 % at 85, slow ramps), BIOS fan fields not yet known |
+| Fan curve | Done from Linux with the agreed values and tested on 22-12-2026, see [fan curve](fixes.md#fan-curve). Its 30 % floor is what the BIOS runs at idle (about 1170 RPM), so it is not quieter than the BIOS at idle. Setting the same curve in the BIOS is open: its fan fields aren't known |
 | Wi-Fi power saving off | Tested on 22-12-2026: already off in Game Mode without a fix. See [to look into](to-look-into.md) |

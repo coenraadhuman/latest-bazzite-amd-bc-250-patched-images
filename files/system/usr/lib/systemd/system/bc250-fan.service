@@ -1,0 +1,12 @@
+[Unit]
+Description=AMD BC-250 fan curve
+
+[Service]
+ExecCondition=/usr/libexec/bc250-fan can-run
+ExecStart=/usr/libexec/bc250-fan run
+ExecStopPost=/usr/libexec/bc250-fan release
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

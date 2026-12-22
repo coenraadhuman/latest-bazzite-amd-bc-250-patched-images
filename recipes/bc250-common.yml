@@ -24,6 +24,7 @@ modules:
         - bc250-zswap-setup.service
         - bc250-watchdog.service
         - bc250-cec-setup.service
+        - bc250-fan.service
       masked:
         - sleep.target
         - suspend.target

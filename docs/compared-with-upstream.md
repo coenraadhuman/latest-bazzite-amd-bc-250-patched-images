@@ -10,6 +10,7 @@ This repository is forked from [62fixolab/Latest-Bazzite-AMD-BC-250-Patched-Imag
 | Game Mode GPU clock controls | Shown, but every change fails | Work through the GPU governor, 1000 to 2000 MHz (`ujust bc250-game-mode-gpu`) |
 | Experimental 40CU images | Yes | No |
 | Sensors and fan control | Manual setup, read-only `nct6683` | `nct6687` loaded by the image |
+| Fan curve | BIOS curve; Game Mode's fan control toggle starts the Steam Deck's fan service | Curve following the hotter of the CPU and GPU, started and stopped by Game Mode's toggle (`ujust bc250-fan`) |
 | VRM power sensors | Not included | `bc250_vrm` driver, can be turned off with `ujust bc250-vrm disable` |
 | CPU ACPI fix | Not included | Built into the initramfs |
 | Hardware watchdog | Off on Deck images | On, reboots after a 60-second lockup |

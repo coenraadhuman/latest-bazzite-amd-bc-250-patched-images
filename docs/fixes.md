@@ -64,7 +64,35 @@ sensors
 lsmod | grep nct66
 ```
 
-Expect one `nct6686-isa-0a20` block with labels such as `CPU Fan` and `VRM MOS`, and only `nct6687` loaded. For fan curves: `ujust install-coolercontrol`.
+Expect one `nct6686-isa-0a20` block with labels such as `CPU Fan` and `VRM MOS`, and only `nct6687` loaded.
+
+## Fan curve
+
+The image runs a curve on the board's fan header (`pwm2`), following the hotter of the CPU and the GPU. The stock heatsink is made for rack airflow, so the fan reaches full speed before the GPU throttles at 85 °C.
+
+| Hotter of CPU and GPU | Fan |
+| --- | --- |
+| Up to 50 °C | 30 % |
+| 60 °C | 40 % |
+| 70 °C | 55 % |
+| 78 °C | 75 % |
+| 85 °C and above | 100 %, at once |
+
+Between the points the speed is a straight line. It rises at most 2 % a second and falls at most 0.5 % a second, so the fan doesn't hunt.
+
+| Case | What happens |
+| --- | --- |
+| CoolerControl is installed (`ujust install-coolercontrol`) | The image's curve stands aside and CoolerControl has the fan |
+| The curve is stopped or crashes | The BIOS curve takes over, within 30 seconds after a crash |
+| Deck images | Game Mode's fan control toggle starts and stops the curve until the next boot |
+
+```bash
+ujust bc250-fan status
+```
+
+| To | Run |
+| --- | --- |
+| Turn off (the BIOS controls the fan) or on | `ujust bc250-fan disable` / `enable` |
 
 ## VRM sensors
 

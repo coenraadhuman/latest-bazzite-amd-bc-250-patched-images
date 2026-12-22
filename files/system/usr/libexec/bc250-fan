@@ -1,0 +1,185 @@
+#!/usr/bin/bash
+set -euo pipefail
+source /usr/libexec/bc250-lib
+
+unit="bc250-fan.service"
+other_controllers=(coolercontrol.service coolercontrold.service)
+fan_channel=2
+poll_seconds=2
+lease_seconds=30
+rise_per_poll=4
+fall_per_poll=1
+curve_celsius=(50 60 70 78 85)
+curve_percent=(30 40 55 75 100)
+full_speed=100
+
+hwmon_named() {
+    local name_file
+    for name_file in /sys/class/hwmon/hwmon*/name; do
+        if [[ "$(cat "${name_file}" 2>/dev/null)" == "$1" ]]; then
+            dirname "${name_file}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+fan_chip() {
+    hwmon_named nct6686
+}
+
+other_controller() {
+    local controller
+    for controller in "${other_controllers[@]}"; do
+        if systemctl is-enabled --quiet "${controller}" 2>/dev/null || systemctl is-active --quiet "${controller}" 2>/dev/null; then
+            echo "${controller%.service}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+hottest_millidegrees() {
+    local hottest=0 sensor directory reading
+    for sensor in k10temp amdgpu; do
+        directory="$(hwmon_named "${sensor}")" || continue
+        reading="$(cat "${directory}/temp1_input" 2>/dev/null)" || continue
+        if ((reading > hottest)); then
+            hottest="${reading}"
+        fi
+    done
+    echo "${hottest}"
+}
+
+target_percent() {
+    local millidegrees="$1" last=$((${#curve_celsius[@]} - 1)) index low high
+    if ((millidegrees <= 0 || millidegrees >= curve_celsius[last] * 1000)); then
+        echo "${full_speed}"
+        return
+    fi
+    if ((millidegrees <= curve_celsius[0] * 1000)); then
+        echo "${curve_percent[0]}"
+        return
+    fi
+    for ((index = 1; index <= last; index++)); do
+        high=$((curve_celsius[index] * 1000))
+        if ((millidegrees <= high)); then
+            low=$((curve_celsius[index - 1] * 1000))
+            echo $((curve_percent[index - 1] + (curve_percent[index] - curve_percent[index - 1]) * (millidegrees - low) / (high - low)))
+            return
+        fi
+    done
+}
+
+ramped_percent() {
+    local current="$1" target="$2"
+    if ((target >= full_speed)); then
+        echo "${full_speed}"
+    elif ((target > current + rise_per_poll)); then
+        echo $((current + rise_per_poll))
+    elif ((target < current - fall_per_poll)); then
+        echo $((current - fall_per_poll))
+    else
+        echo "${target}"
+    fi
+}
+
+renew_lease() {
+    if [[ -w "$1/fan_control_watchdog" ]]; then
+        echo "$2" >"$1/fan_control_watchdog"
+    fi
+}
+
+can_run() {
+    is_bc250 && fan_chip >/dev/null && ! other_controller >/dev/null
+}
+
+run_curve() {
+    local chip percent
+    chip="$(fan_chip)"
+    percent="$(target_percent "$(hottest_millidegrees)")"
+    renew_lease "${chip}" "${lease_seconds}"
+    echo 1 >"${chip}/pwm${fan_channel}_enable"
+    while ! other_controller >/dev/null; do
+        renew_lease "${chip}" "${lease_seconds}"
+        percent="$(ramped_percent "${percent}" "$(target_percent "$(hottest_millidegrees)")")"
+        echo $((percent * 255 / 100)) >"${chip}/pwm${fan_channel}"
+        sleep "${poll_seconds}"
+    done
+    echo "$(other_controller) took over the fan."
+}
+
+release_fan() {
+    local chip
+    is_bc250 || return 0
+    chip="$(fan_chip)" || return 0
+    if ! other_controller >/dev/null; then
+        echo 2 >"${chip}/pwm${fan_channel}_enable"
+    fi
+    renew_lease "${chip}" 0
+}
+
+is_enabled() {
+    systemctl is-enabled --quiet "${unit}" 2>/dev/null
+}
+
+fan_percent() {
+    local chip
+    chip="$(fan_chip)" || return 1
+    echo $(($(cat "${chip}/pwm${fan_channel}") * 100 / 255))
+}
+
+show_status() {
+    local chip controller
+    if controller="$(other_controller)"; then
+        echo "bc250-fan: left to ${controller}"
+    elif is_enabled; then
+        echo "bc250-fan: enabled"
+    else
+        echo "bc250-fan: disabled, the BIOS controls the fan"
+    fi
+    echo "Service: $(systemctl is-active "${unit}" 2>/dev/null || true)"
+    if chip="$(fan_chip)"; then
+        echo "Hottest of CPU and GPU: $(($(hottest_millidegrees) / 1000)) °C"
+        echo "Fan: $(fan_percent) %, $(cat "${chip}/fan${fan_channel}_input") RPM"
+    else
+        echo "Fan: no nct6687 sensor"
+    fi
+}
+
+check() {
+    local controller
+    if controller="$(other_controller)"; then
+        ok "Fan curve: left to ${controller}"
+    elif ! is_enabled && ! systemctl is-active --quiet "${unit}"; then
+        off "Fan curve" "ujust bc250-fan disable"
+    elif systemctl is-active --quiet "${unit}"; then
+        ok "Fan curve: running, fan at $(fan_percent) %"
+    else
+        fail "Fan curve: not running. See: systemctl status ${unit}"
+    fi
+    check_result
+}
+
+case "${1:-status}" in
+    enable)
+        require_root "$@"
+        systemctl enable --now "${unit}"
+        if other_controller >/dev/null; then
+            echo "The fan curve is on, but stands aside while $(other_controller) is installed."
+        else
+            echo "The fan curve is on and starts at every boot."
+        fi
+        ;;
+    disable)
+        require_root "$@"
+        systemctl disable --now "${unit}"
+        echo "The fan curve is off and stays off at boot. The BIOS controls the fan."
+        ;;
+    can-run) can_run ;;
+    run) run_curve ;;
+    release) release_fan ;;
+    status) show_status ;;
+    check) check ;;
+    *) usage "enable|disable|status" ;;
+esac
