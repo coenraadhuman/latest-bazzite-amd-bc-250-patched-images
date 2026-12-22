@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import re
 
 from board import add_board_arguments, booted_image, runner
@@ -18,6 +20,15 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def published_digests(run, image: str) -> list[str]:
+    raw = run(f"skopeo inspect --raw docker://{image}")
+    if not raw:
+        return []
+    manifest = json.loads(raw)
+    platforms = [entry["digest"] for entry in manifest.get("manifests", [])]
+    return platforms or [f"sha256:{hashlib.sha256(raw.encode()).hexdigest()}"]
+
+
 def image_problems(run) -> list[str]:
     deployment = booted_image(run)
     reference = deployment.get("container-image-reference", "")
@@ -25,11 +36,11 @@ def image_problems(run) -> list[str]:
     if not image.endswith(f":{TESTING_TAG}"):
         return [f"The board runs {image or 'an unknown image'}, not a :{TESTING_TAG} image. Rebase it first, see docs/test-machine.md."]
     booted = deployment.get("container-image-reference-digest", "")
-    published = run(f"skopeo inspect --format '{{{{.Digest}}}}' docker://{image}")
+    published = published_digests(run, image)
     if not published:
-        return [f"Could not read the digest of {image} from the registry."]
-    if booted != published:
-        return [f"The board runs {booted}, but :{TESTING_TAG} is {published}. Update and reboot it: ujust update"]
+        return [f"Could not read the digests of {image} from the registry."]
+    if booted not in published:
+        return [f"The board runs {booted}, but :{TESTING_TAG} is {' or '.join(published)}. Update and reboot it: ujust update"]
     print(f"Image: {image} at {booted}")
     return []
 
