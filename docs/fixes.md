@@ -21,6 +21,15 @@ The fork refuses any runtime clock below the config's `frequency-range.min` (100
 
 It also sets the clock and its voltage once at start. Before, a GPU already at the target clock kept the firmware's boot voltage until the clock first changed (from [filippor's pull request 38](https://github.com/filippor/cyan-skillfish-governor/pull/38), not yet merged there).
 
+The fork also carries these, none merged upstream yet:
+
+| Change | Effect |
+|---|---|
+| Usage written once every `flush-every` cycles | The usage overlay is rewritten once a second, not every 100 ms |
+| Fast throttling with a pinned clock | A pinned clock above the throttling temperature drops 100 MHz per second, not 10 |
+| Thermal limit kept apart from the requested maximum | A raised clock limit applies at once unless the GPU is being throttled |
+| Game Mode level and manual clock saved in `/run/cyan-skillfish-governor-smu` | A pinned clock survives a governor restart, not a reboot |
+
 ```bash
 systemctl status cyan-skillfish-governor-smu --no-pager
 for f in /sys/class/drm/card*/device/pp_dpm_sclk; do echo "$f"; cat "$f"; done
