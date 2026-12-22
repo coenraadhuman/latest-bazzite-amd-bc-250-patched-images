@@ -2,8 +2,8 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/pinned-source.sh"
 
-commit="46a5c283469d2474ae82496cde8d8e7d2d5ccc99"
-sha256="0843a770f5c440fdd9632b4146be32749952df6bc365fb737065f601256b2155"
+commit="3001a066c33ea8b61a94b38851c9c1448cef1fcd"
+sha256="4ddb10834603dd735deec8d60d4fb01c1338a2b109fbfa9048d79dd6de4e25f9"
 url="https://github.com/coenraadhuman/cyan-skillfish-governor/archive/${commit}.tar.gz"
 binary=/usr/bin/cyan-skillfish-governor-smu
 
