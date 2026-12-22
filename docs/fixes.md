@@ -19,6 +19,8 @@ Stock AMD power management doesn't scale the BC-250's GPU clocks. The image runs
 
 The fork refuses any runtime clock below the config's `frequency-range.min` (1000 MHz): a fixed 500 MHz hung the GPU under game load. This covers `SetFixedFrequency`, `SetRange`, `cyan-skillfish-performance-mode` and thermal throttling.
 
+It also sets the clock and its voltage once at start. Before, a GPU already at the target clock kept the firmware's boot voltage until the clock first changed (from [filippor's pull request 38](https://github.com/filippor/cyan-skillfish-governor/pull/38), not yet merged there).
+
 ```bash
 systemctl status cyan-skillfish-governor-smu --no-pager
 for f in /sys/class/drm/card*/device/pp_dpm_sclk; do echo "$f"; cat "$f"; done
