@@ -23,7 +23,10 @@ modules:
         - bc250-hardware-setup.service
         - bc250-zswap-setup.service
         - bc250-watchdog.service
+        - bc250-watchdog-sleep.service
         - bc250-cec-setup.service
+        - bc250-cec-resume.service
+        - bc250-display-resume.service
         - bc250-fan.service
       masked:
         - sleep.target

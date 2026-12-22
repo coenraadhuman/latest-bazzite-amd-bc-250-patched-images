@@ -1,0 +1,13 @@
+[Unit]
+Description=Pause the AMD BC-250 hardware watchdog during sleep
+Before=sleep.target
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/bc250-watchdog pause
+ExecStop=/usr/libexec/bc250-watchdog resume
+
+[Install]
+WantedBy=sleep.target

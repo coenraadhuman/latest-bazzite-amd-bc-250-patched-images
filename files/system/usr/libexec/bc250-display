@@ -5,6 +5,8 @@ source /usr/libexec/bc250-lib
 disabled_file="/etc/bc250/display-wait-disabled"
 drop_in="/usr/lib/systemd/user/gamescope-session-plus@.service.d/50-bc250-wait-for-display.conf"
 settle_seconds=5
+tv_wait_seconds=30
+spare_console=12
 
 connected_displays() {
     local status
@@ -48,6 +50,29 @@ prime_display() {
     fi
 }
 
+tv_is_on() {
+    local device
+    device="$(gpu_cec_device)" || return 0
+    cec-ctl -d "${device}" --to 0 --give-device-power-status 2>/dev/null | grep -q "pwr-state: on"
+}
+
+relink_after_sleep() {
+    local console
+    if [[ -f "${disabled_file}" ]] || ! is_bc250 || ! display_connected; then
+        return 0
+    fi
+    for _ in $(seq "${tv_wait_seconds}"); do
+        tv_is_on && break
+        sleep 1
+    done
+    sleep "${settle_seconds}"
+    console="$(fgconsole)"
+    chvt "${spare_console}"
+    sleep 2
+    chvt "${console}"
+    echo "Set the display up again after sleep, so the TV shows a picture."
+}
+
 show_status() {
     if [[ -f "${disabled_file}" ]]; then
         echo "bc250-display: disabled, Game Mode starts without waiting for a display"
@@ -70,6 +95,7 @@ check() {
 
 case "${1:-status}" in
     wait) wait_for_display ;;
+    resume) relink_after_sleep ;;
     enable)
         require_root "$@"
         rm -f "${disabled_file}"

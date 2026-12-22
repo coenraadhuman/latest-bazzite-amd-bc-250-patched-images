@@ -1,0 +1,10 @@
+[Unit]
+Description=Set the display up again after the AMD BC-250 wakes from sleep
+After=suspend.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/bc250-display resume
+
+[Install]
+WantedBy=suspend.target

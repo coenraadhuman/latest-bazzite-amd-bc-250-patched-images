@@ -13,7 +13,7 @@ Goal: control the BC-250 from Game Mode the way a Steam Deck is controlled, thro
 | Governor D-Bus calls | Tested on the board, all work as a normal user. See [governor D-Bus tests](#governor-d-bus-tests) |
 | Step 1 design | Done: no `steamos-manager` fork needed. See [design for step 1](#design-for-step-1) |
 | Overlay readings | Step 3 done and in the images |
-| Sleep | Investigated on 22-12-2026, not fixed. See [sleep investigation](#sleep-investigation) |
+| Sleep | Works when allowed, tested on 22-12-2026: wakes on the power button only and saves little power, so it stays off by default. See [sleep investigation](#sleep-investigation) |
 
 ## Game Mode GPU controls fail
 
@@ -224,7 +224,7 @@ Steps 2 and 4 could use the same route: `FanControl1` and `PerformanceProfile1` 
 
 ## Sleep investigation
 
-Tested on the board on 22-12-2026 over SSH, with the kernel's staged sleep tests (`/sys/power/pm_test`) and real 20-second sleeps with a timed wake (`rtcwake -m freeze`). Sleep stays [turned off](fixes.md#sleep-and-suspend-turned-off).
+Tested on the board on 22-12-2026 over SSH, with the kernel's staged sleep tests (`/sys/power/pm_test`) and real 20-second sleeps with a timed wake (`rtcwake -m freeze`). Sleep stays [turned off](fixes.md#sleep-and-suspend-turned-off) by default.
 
 | Test | Result |
 | --- | --- |
@@ -235,13 +235,21 @@ Tested on the board on 22-12-2026 over SSH, with the kernel's staged sleep tests
 | Real sleep, 20 s timed wake | Never wakes. The [hardware watchdog](fixes.md#hardware-watchdog) reboots the board about a minute later |
 | Same, with the deepest CPU idle state (C2) turned off | Never wakes |
 | Same, with the GPU driver not loaded (`nomodeset`) | Never wakes, so the GPU driver isn't the cause |
+| Real sleep with the watchdog off, woken with the power button | Wakes. Slept 4 min 42 s, resumed in 0.3 s on the same boot. Game Mode, the governor, CoolerControl, Bluetooth controller and Wi-Fi all came back, and `ujust bc250-check` passes |
 
 | Finding | Detail |
 | --- | --- |
 | The clock alarm doesn't fire | By default the kernel uses the ACPI alarm for this BIOS (`rtc_cmos.use_acpi_alarm` reads `Y`). Awake, a 4-second alarm never raises an interrupt. With `rtc_cmos.use_acpi_alarm=0` it fires on IRQ 8, but still doesn't wake a sleeping board |
 | No USB wake sources | Every USB device and hub has `power/wakeup` `disabled`, so a keyboard or controller can't wake the board |
 | The watchdog ends any sleep | The SP5100 timer keeps counting while the board sleeps and nothing feeds it, so a board that is allowed to sleep is reset after at most 60 s |
-| Still open | Whether the board sleeps and is never woken, or hangs in the last suspend step or the first resume step. Those steps aren't covered by the staged tests, and the log isn't written to disk before the reset. A power-button press during a sleep, watched on a display, would tell |
+| Sleep through `systemctl suspend` with the watchdog pause | Slept 95 s, past the watchdog's 60 s, woke on the power button and the watchdog was armed again. The TV went to standby and came back on, but didn't switch to the board; the image now asks it to after every wake (`bc250-cec-resume.service`) |
+| The TV is black after a wake | Game Mode draws normally, but the TV shows nothing after its standby. Switching the console away and back makes the driver set the display up again and the picture returns. The image now does that after every wake (`bc250-display-resume.service`), once the TV reports it is on |
+| Sleep saves little | The kernel warns the BIOS isn't configured for suspend-to-idle, and suspending the devices takes 0.05 s. After 14 minutes asleep: CPU 50 °C, GPU 49 °C, fan 687 RPM, the same as idle awake |
+| The board sleeps and wakes | The earlier sleeps weren't hung, only never woken: the power button (ACPI, IRQ 9) wakes it. The image now pauses the watchdog during sleep (`bc250-watchdog-sleep.service`). What's missing is a wake source besides the power button |
+| A Bluetooth controller doesn't wake it | With `power/wakeup` on for the Wi-Fi and Bluetooth adapter and its USB port, pressing the controller's button did nothing. The adapter only registered the event at the moment the power button woke the board |
+| The TV remote doesn't wake it | `steamosctl hdmi-cec-wake-device-supported` reads false. With `power/wakeup` on for the GPU, turning the TV on and pressing buttons did nothing |
+| Leave the extra wake sources off | The one sleep with `power/wakeup` on for the GPU never came back: no picture, no network, power-cycled after 20 minutes. The six sleeps without it all woke. With the watchdog paused, nothing recovers a wake that hangs |
+| Still open | Whether a wired USB keyboard or a controller's USB receiver can wake the board, and the power draw asleep at the wall |
 | Don't detach the GPU driver | Unbinding `amdgpu` from a running board crashes the driver (`dc_link_aux_transfer_raw`). The reboot that followed hung at the end of shutdown until the board was power-cycled |
 
 ## Boot time

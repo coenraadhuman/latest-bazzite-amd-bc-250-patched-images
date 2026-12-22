@@ -3,6 +3,8 @@ set -euo pipefail
 source /usr/libexec/bc250-lib
 
 override="/etc/systemd/system.conf.d/bc250-watchdog.conf"
+paused="/run/bc250-watchdog-paused"
+manager=(org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager RuntimeWatchdogUSec)
 
 bazzite_watchdog_off() {
     [[ "$(cat /proc/cmdline)" =~ (nowatchdog|modprobe\.blacklist=sp5100_tco) ]]
@@ -10,6 +12,26 @@ bazzite_watchdog_off() {
 
 runtime_timeout() {
     systemctl show -p RuntimeWatchdogUSec --value 2>/dev/null || true
+}
+
+set_runtime_timeout() {
+    busctl set-property "${manager[@]}" t "$1"
+}
+
+pause_for_sleep() {
+    local timeout
+    timeout="$(busctl get-property "${manager[@]}" | cut -d' ' -f2)"
+    if [[ "${timeout}" != "0" ]]; then
+        echo "${timeout}" >"${paused}"
+        set_runtime_timeout 0
+    fi
+}
+
+resume_after_sleep() {
+    if [[ -f "${paused}" ]]; then
+        set_runtime_timeout "$(cat "${paused}")"
+        rm -f "${paused}"
+    fi
 }
 
 show_status() {
@@ -71,6 +93,8 @@ case "${1:-status}" in
         require_root "$@"
         disable_watchdog
         ;;
+    pause) pause_for_sleep ;;
+    resume) resume_after_sleep ;;
     status) show_status ;;
     check) check ;;
     *) usage "enable|disable|status" ;;

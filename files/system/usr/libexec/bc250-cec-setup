@@ -58,7 +58,17 @@ boot_setup() {
     echo "HDMI-CEC uses cecd for ${device}"
 }
 
+switch_tv_after_sleep() {
+    local uid
+    while read -r uid _; do
+        systemctl --user --machine="${uid}@.host" start --no-block bc250-cec.service >/dev/null 2>&1 || true
+    done < <(loginctl list-users --no-legend)
+}
+
 case "${action}" in
+    resume)
+        switch_tv_after_sleep
+        ;;
     boot)
         boot_setup
         ;;
@@ -73,7 +83,7 @@ case "${action}" in
         use_bazzite_default
         ;;
     *)
-        echo "Usage: bc250-cec-setup boot|enable|disable" >&2
+        echo "Usage: bc250-cec-setup boot|resume|enable|disable" >&2
         exit 1
         ;;
 esac

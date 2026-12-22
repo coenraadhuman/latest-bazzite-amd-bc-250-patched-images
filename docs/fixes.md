@@ -270,6 +270,7 @@ systemctl reboot
 
 The BC-250 can lock up hard: frozen screen, journal stopped mid-second, dead until power-cycled. The image arms the SP5100 TCO hardware watchdog, so a lockup reboots after 60 seconds, as in [bc250-buddy](https://github.com/samedayhurt/bc250-buddy):
 
+- `bc250-watchdog-sleep.service` pauses it during sleep, since nothing feeds it then;
 - `bc250-watchdog.service` loads `sp5100_tco`, which Bazzite's Deck images block (meant for the Steam Deck);
 - systemd pings it with a 60-second timeout.
 
@@ -366,7 +367,7 @@ If a new MangoHud doesn't fit the patch, the image keeps stock MangoHud and `uju
 
 ## Sleep and suspend turned off
 
-The BC-250 only has `s2idle` and often doesn't wake from it: after sitting idle it looks dead until power-cycled. So the image:
+The BC-250 only has `s2idle`, and only the power button wakes it: a keyboard, a controller or a timer doesn't, so after sitting idle it looks dead. So the image:
 
 - disallows suspend and hibernate, so desktops hide them;
 - masks the sleep targets, which also stops Game Mode's idle suspend;
@@ -375,7 +376,18 @@ The BC-250 only has `s2idle` and often doesn't wake from it: after sitting idle 
 | To | Run |
 | --- | --- |
 | Check | `ujust bc250-no-sleep status` |
-| Allow sleep (if a BIOS or kernel makes resume reliable), then reboot | `ujust bc250-no-sleep disable` |
+| Allow sleep, woken with the power button, then reboot | `ujust bc250-no-sleep disable` |
 | Block sleep again | `ujust bc250-no-sleep enable` |
 
-The [hardware watchdog](#hardware-watchdog) keeps counting while the board sleeps, so it resets a sleeping board after at most 60 seconds. To let it sleep for longer, also run `ujust bc250-watchdog disable`. What was tested so far: [sleep investigation](current-work.md#sleep-investigation).
+With sleep allowed, the image makes a sleep and a wake work, tested on 22-12-2026 ([sleep investigation](current-work.md#sleep-investigation)):
+
+| Step | What the image does |
+| --- | --- |
+| Going to sleep | Pauses the [hardware watchdog](#hardware-watchdog), which otherwise resets a sleeping board after at most 60 seconds. The TV goes to standby over [HDMI-CEC](#hdmi-cec-through-a-displayport-adapter) |
+| Waking | Arms the watchdog again, asks the TV to switch back to the BC-250, and sets the display up again, without which the TV stays black |
+
+Sleep stays off by default for two reasons:
+
+- only the power button wakes the board. A Bluetooth controller and the TV remote were tried and don't;
+- a wake that hangs isn't recovered, because the watchdog is paused. That happened once in seven sleeps, with extra wake sources switched on for a test;
+- it saves little power. This BIOS isn't set up for `s2idle`, so the hardware stays powered: after 14 minutes asleep the board was as warm as when idle, and the fan keeps the speed it had.

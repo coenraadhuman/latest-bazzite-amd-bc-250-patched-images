@@ -1,0 +1,11 @@
+[Unit]
+Description=Switch the TV back to the AMD BC-250 after sleep
+After=suspend.target
+ConditionPathExists=!/etc/bc250/cec-disabled
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/bc250-cec-setup resume
+
+[Install]
+WantedBy=suspend.target

@@ -16,7 +16,7 @@ What every image adds:
 | Sensors and fan control | `nct6687` for temperatures and fans, `bc250_vrm` for CPU/GPU power, current and VRM temperatures | `ujust bc250-vrm disable` (VRM driver) |
 | Fan curve | Curve on the board's fan header, following the hotter of the CPU and GPU, full speed at 85 °C. Stands aside for CoolerControl. Deck images: Game Mode's fan control toggle works | `ujust bc250-fan disable` |
 | CPU power management | `e-tho/bc250-acpi-fix` tables: CPU idle states and frequency scaling | No switch |
-| No sleep | The BC-250 often doesn't wake up from it | `ujust bc250-no-sleep disable` |
+| No sleep | Only the power button wakes the BC-250 from it | `ujust bc250-no-sleep disable` |
 | IOMMU off | `amd_iommu=off`, backup for the BIOS setting | Kernel argument, see below |
 | CPU mitigations off | `mitigations=off`, more CPU performance | Kernel argument, see below |
 | 6 GB VRAM split | Set on first boot without flashing the BIOS, and again after a CMOS clear | `ujust bc250-vram` to change |
