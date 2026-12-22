@@ -30,6 +30,7 @@ The fork also carries these, none merged upstream yet:
 | Thermal limit kept apart from the requested maximum | A raised clock limit applies at once unless the GPU is being throttled |
 | Game Mode level and manual clock saved in `/run/cyan-skillfish-governor-smu` | A pinned clock survives a governor restart, not a reboot |
 | Stale usage overlay cleared before the real metrics are opened | The governor starts again after a crash. Before, a killed governor left its overlay mounted and every restart failed |
+| D-Bus service start retried every 5 seconds | A failed start no longer leaves the governor running with dead Game Mode clock controls |
 
 ```bash
 systemctl status cyan-skillfish-governor-smu --no-pager
