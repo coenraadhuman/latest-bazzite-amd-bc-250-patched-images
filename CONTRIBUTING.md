@@ -57,7 +57,7 @@ CI checks every pull request:
 | Doc links point to existing files and headings | `scripts/check-doc-links.py` |
 | Code smells: duplication, long files, too many parameters | [habit-hooks](https://github.com/habit-hooks/homebrew-tap) (`habit-hooks --all`) |
 
-Images aren't built for pull requests. I build them after merging, and CI checks each published image with `bootc container lint`. Before a pull request:
+Images aren't built for pull requests. I build them after merging, and CI checks each built image with `bootc container lint`. Before a pull request:
 
 - check scripts with `bash -n`, and `shellcheck --external-sources --source-path=SCRIPTDIR --source-path=files/system` if you have it;
 - format them with `shfmt --write --indent 4 --case-indent`;
@@ -81,7 +81,15 @@ Example: `feat: add a fan curve that follows the hotter of the cpu and gpu`. Use
 
 ## Releases
 
-CI publishes a release after building images, named after their Bazzite version (e.g. `45.20261215`), and tags the images with it. A new Bazzite base makes a new release. A change here on the same Bazzite updates that release and moves its tag. The notes group the commits since the previous release by type, so the commit subject is what users read. `scripts/publish-release.py` without `--publish` writes the notes to `release-preview/` for a preview.
+A new image reaches users in three steps, so `latest` is always an image that has run on a BC-250:
+
+| Step | What | Who |
+| --- | --- | --- |
+| Build | CI builds and signs the images and tags them `testing` | CI, after a merge or a new Bazzite `stable` |
+| Test | My [test machine](docs/test-machine.md) follows `testing`. `scripts/test-on-board.py --host <user@board>` checks it runs that image, `ujust bc250-check` passes, no service failed and the GPU driver logged no resets | Me |
+| Promote | The "Promote tested images" workflow moves `latest` to the tested images and publishes the release | Me, from the Actions tab |
+
+The release is named after the images' Bazzite version (e.g. `45.20261215`), and the images are tagged with it. A new Bazzite base makes a new release. A change here on the same Bazzite updates that release and moves its tag. The notes group the commits since the previous release by type, so the commit subject is what users read. `scripts/publish-release.py` without `--publish` writes the notes to `release-preview/` for a preview, and `scripts/promote-testing.py` without `--publish` lists what would be promoted.
 
 You never need a signing key: CI signs images after I merge.
 

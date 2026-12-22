@@ -10,6 +10,9 @@ from bc250_packages import PACKAGES
 
 PLATFORM = "linux/amd64"
 VERSION_LABEL = "org.opencontainers.image.version"
+BUILD_COMMIT_LABEL = "bc250.build-commit"
+TESTING_TAG = "testing"
+RELEASED_TAG = "latest"
 BAZZITE_VERSION = re.compile(r"\d+\.\d{8}(\.\d+)?")
 
 
@@ -57,24 +60,24 @@ class Registry:
     def digest(self, ref: str) -> str:
         return digest_from_inspect(self.imagetools("inspect", ref))
 
-    def bazzite_version(self, ref: str) -> str:
-        labels = labels_from_image_json(self.imagetools("inspect", ref, "--format", "{{ json .Image }}"))
-        version = labels.get(VERSION_LABEL, "")
-        if not BAZZITE_VERSION.fullmatch(version):
-            raise RuntimeError(f"{ref} has no Bazzite version label: {version!r}")
-        return version
+    def labels(self, ref: str) -> dict[str, str]:
+        return labels_from_image_json(self.imagetools("inspect", ref, "--format", "{{ json .Image }}"))
 
-    def latest_entries(self) -> list[dict]:
+    def entries(self, tag: str) -> list[dict]:
         entries: list[dict] = []
         for package in PACKAGES:
             image = self.image(package["name"])
-            digest = self.digest(f"{image}:latest")
-            entries.append({**package, "digest": digest, "base_version": self.bazzite_version(f"{image}@{digest}")})
+            digest = self.digest(f"{image}:{tag}")
+            labels = self.labels(f"{image}@{digest}")
+            version = labels.get(VERSION_LABEL, "")
+            if not BAZZITE_VERSION.fullmatch(version):
+                raise RuntimeError(f"{image}:{tag} has no Bazzite version label: {version!r}")
+            entries.append({**package, "digest": digest, "base_version": version, "build_commit": labels.get(BUILD_COMMIT_LABEL, "")})
         return entries
 
-    def tag_version(self, entry: dict) -> None:
+    def tag(self, entry: dict, tag: str) -> None:
         image = self.image(entry["name"])
-        target = f"{image}:{entry['base_version']}"
+        target = f"{image}:{tag}"
         self.imagetools("create", "--tag", target, f"{image}@{entry['digest']}")
         if self.digest(target) != entry["digest"]:
             raise RuntimeError(f"{target} doesn't point at {entry['digest']}, so its signature wouldn't match")

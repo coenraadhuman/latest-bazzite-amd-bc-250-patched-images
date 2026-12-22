@@ -30,6 +30,14 @@ Starting out? Copy a build known to work. Experienced? Judge how close your setu
 - **HDMI-CEC:** the GPU offers `/dev/cec0` on `DP-1`. The TV switches to the board after boot and its remote controls Steam ([HDMI-CEC](fixes.md#hdmi-cec-through-a-displayport-adapter)).
 - **Fans:** all three are 4-pin PWM, daisy-chained to the board's single 4-pin PWM header. The board controls them as one, and `nct6687` reports one speed. Idle: about 600 RPM, CPU about 45 °C, GPU about 38 °C.
 
+## Following `testing`
+
+The test machine runs the images before anyone else gets them ([releases](../CONTRIBUTING.md#releases)). Rebase once, then updates come from `testing`:
+
+```bash
+rpm-ostree rebase ostree-image-signed:docker://ghcr.io/coenraadhuman/bazzite-bc250-patched-deck-gnome:testing
+```
+
 ## Software
 
 Measured on 11-12-2026 with `scripts/test-machine-report.py`. These move on with Bazzite `stable`.

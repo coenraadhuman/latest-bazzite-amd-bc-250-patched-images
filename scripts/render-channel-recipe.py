@@ -25,19 +25,23 @@ def replace_prefixed_line(lines: list[str], prefix: str, replacement: str) -> li
     return rendered
 
 
-def add_labels(lines: list[str], labels: list[str]) -> list[str]:
-    if not labels:
+def add_block(lines: list[str], key: str, entries: list[str]) -> list[str]:
+    if not entries:
         return lines
-    if any(line.startswith("labels:") for line in lines):
-        raise SystemExit("The recipe already has labels; merge them in render-channel-recipe.py.")
-    rendered = ["labels:"]
+    if any(line.startswith(f"{key}:") for line in lines):
+        raise SystemExit(f"The recipe already has {key}; merge them in render-channel-recipe.py.")
+    insert_at = next(index for index, line in enumerate(lines) if line.startswith("image-version:")) + 1
+    return lines[:insert_at] + [f"{key}:", *entries] + lines[insert_at:]
+
+
+def label_entries(labels: list[str]) -> list[str]:
+    entries: list[str] = []
     for label in labels:
         key, separator, value = label.partition("=")
         if not separator or not key:
             raise SystemExit(f"Invalid label {label!r}, expected KEY=VALUE.")
-        rendered.append(f"  {key}: {json.dumps(value)}")
-    insert_at = next(index for index, line in enumerate(lines) if line.startswith("image-version:")) + 1
-    return lines[:insert_at] + rendered + lines[insert_at:]
+        entries.append(f"  {key}: {json.dumps(value)}")
+    return entries
 
 
 def parse_args() -> argparse.Namespace:
@@ -47,6 +51,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--channel", required=True)
     parser.add_argument("--name", required=True)
     parser.add_argument("--label", action="append", default=[], metavar="KEY=VALUE")
+    parser.add_argument("--alt-tag", action="append", default=[], metavar="TAG", help="Publish under this tag instead of latest.")
     return parser.parse_args()
 
 
@@ -62,7 +67,8 @@ def main() -> int:
         else line
         for line in lines
     ]
-    lines = add_labels(lines, args.label)
+    lines = add_block(lines, "labels", label_entries(args.label))
+    lines = add_block(lines, "alt-tags", [f"  - {tag}" for tag in args.alt_tag])
 
     args.output.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Rendered {args.output} for {args.name}:{args.channel}")

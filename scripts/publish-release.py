@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 from bc250_packages import FAMILY_ORDER, Repository
-from ghcr_images import Registry, version_key
+from ghcr_images import RELEASED_TAG, Registry, version_key
 from release_changes import commits_since, git, previous_release
 from release_notes import Release, render_notes
 
@@ -51,7 +51,7 @@ def main() -> int:
     repository = Repository(owner=args.owner, name=args.repo)
     registry = Registry(owner=args.owner.lower())
 
-    entries = sorted(registry.latest_entries(), key=lambda entry: FAMILY_ORDER.index(entry["family"]))
+    entries = sorted(registry.entries(RELEASED_TAG), key=lambda entry: FAMILY_ORDER.index(entry["family"]))
     version = max((entry["base_version"] for entry in entries), key=version_key)
     previous = previous_release(version)
     release = Release(version, previous, git("rev-parse", args.target).strip(), args.run_url)
@@ -63,7 +63,7 @@ def main() -> int:
 
     if args.publish:
         for entry in entries:
-            registry.tag_version(entry)
+            registry.tag(entry, entry["base_version"])
         publish(repository, release, output)
     return 0
 

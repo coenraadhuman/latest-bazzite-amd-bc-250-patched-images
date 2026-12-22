@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import argparse
 import datetime
-import json
 import shlex
-import subprocess
 from pathlib import Path
+
+from board import add_board_arguments, booted_image, runner
 
 DOC = Path(__file__).resolve().parent.parent / "docs" / "test-machine.md"
 HEADING = "## Software"
@@ -17,22 +17,9 @@ STATUSES = ("OK", "OFF", "WARN", "FAIL")
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Measure a BC-250 and rewrite the Software section of docs/test-machine.md")
-    parser.add_argument("--host", help="ssh destination of the board, such as user@192.168.1.20; omit to run on the board")
-    parser.add_argument("--identity", help="ssh private key to log in with")
+    add_board_arguments(parser)
     parser.add_argument("--doc", type=Path, default=DOC)
     return parser.parse_args()
-
-
-def runner(host: str | None, identity: str | None):
-    def run(command: str) -> str:
-        if host:
-            ssh = ["ssh", *(["-i", identity] if identity else []), host, command]
-            result = subprocess.run(ssh, text=True, capture_output=True)
-        else:
-            result = subprocess.run(["bash", "-c", command], text=True, capture_output=True)
-        return result.stdout.strip()
-
-    return run
 
 
 def gigabytes(byte_count: int) -> str:
@@ -41,11 +28,6 @@ def gigabytes(byte_count: int) -> str:
 
 def first_number(text: str) -> int:
     return int(text.split()[0]) if text else 0
-
-
-def booted_image(run) -> dict:
-    status = json.loads(run("rpm-ostree status --booted --json") or '{"deployments": []}')
-    return next((d for d in status["deployments"] if d.get("booted")), {})
 
 
 def image_cell(deployment: dict) -> str:

@@ -166,7 +166,9 @@ jobs:
             --output "$generated_recipe" \
             --channel "${{ matrix.channel }}" \
             --name "${{ matrix.image_name }}" \
-            --label "bc250.build-inputs=${{ matrix.inputs_hash }}"
+            --label "bc250.build-inputs=${{ matrix.inputs_hash }}" \
+            --label "bc250.build-commit=${GITHUB_SHA}" \
+            --alt-tag testing
 
           bluebuild build -v "$generated_recipe"
 
@@ -176,7 +178,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}:latest"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}:testing"
           docker pull "$image"
           docker run --rm --entrypoint bootc "$image" container lint
 
@@ -195,38 +197,3 @@ jobs:
           fi
 
           docker rmi "$image"
-
-
-  publish-release:
-    name: Publish GitHub Release
-    needs:
-      - base-digests
-      - bluebuild
-    if: needs.base-digests.outputs.should-build == 'true' && github.ref_name == github.event.repository.default_branch && (needs.bluebuild.result == 'success' || needs.bluebuild.result == 'skipped')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      packages: write
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6.0.2
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Log in to GHCR
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: echo "${GH_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
-
-      - name: Publish or update the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          scripts/publish-release.py \
-            --owner "${GITHUB_REPOSITORY_OWNER}" \
-            --repo "${{ github.event.repository.name }}" \
-            --target "${GITHUB_SHA}" \
-            --run-url "${RUN_URL}" \
-            --publish

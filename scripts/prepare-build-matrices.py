@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plan which images to build by comparing Bazzite's digests and our inputs with the published images."""
+"""Plan which images to build by comparing Bazzite's digests and our inputs with the images on :testing."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from ghcr_images import labels_from_image_json
+from ghcr_images import TESTING_TAG, labels_from_image_json
 
 NORMAL_RECIPES = {
     "deck": ("bazzite-deck-patched.yml", "bazzite-bc250-patched-deck"),
@@ -61,7 +61,7 @@ def published_labels(owner: str, package: str) -> dict[str, str]:
             "buildx",
             "imagetools",
             "inspect",
-            f"ghcr.io/{owner}/{package}:latest",
+            f"ghcr.io/{owner}/{package}:{TESTING_TAG}",
             "--format",
             "{{ json .Image }}",
         ],

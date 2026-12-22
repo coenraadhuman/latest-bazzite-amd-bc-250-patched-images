@@ -1,0 +1,47 @@
+name: Promote tested images
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Move latest to the tested images and publish the release
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Log in to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "${GH_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+
+      - name: Move latest to the images on testing
+        id: promote
+        run: scripts/promote-testing.py --owner "${GITHUB_REPOSITORY_OWNER}" --publish
+
+      - name: Publish or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BUILD_COMMIT: ${{ steps.promote.outputs.build-commit }}
+        run: |
+          scripts/publish-release.py \
+            --owner "${GITHUB_REPOSITORY_OWNER}" \
+            --repo "${{ github.event.repository.name }}" \
+            --target "${BUILD_COMMIT}" \
+            --run-url "${RUN_URL}" \
+            --publish
