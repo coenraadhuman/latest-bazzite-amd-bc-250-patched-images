@@ -2,20 +2,22 @@
 
 Goal: control the BC-250 from Game Mode the way a Steam Deck is controlled, through Bazzite's `steamos-manager` and the GPU governor. Part of the [end goal](../README.md).
 
-## Where things stand (15-12-2026)
+## Where things stand (22-12-2026)
 
 | Item | State |
 | --- | --- |
 | Test board | `BC250_3.00_CHIPSETMENU.ROM` ([BIOS](bios.md)), 6 cores, 6 GB VRAM set in the BIOS, `ujust bc250-check` all OK |
 | False GPU readings | Solved: MeiMeiDXE caused them. On CHIPSETMENU `pp_dpm_sclk` reads 1000/1500/2000 MHz, `OD_VDDC` 799 mV |
-| Game Mode GPU controls | Shown, but every change fails. See below |
-| Governor fork | [coenraadhuman/cyan-skillfish-governor](https://github.com/coenraadhuman/cyan-skillfish-governor), branch `smu`, same as filippor's `34cea69`. No changes yet |
+| Game Mode GPU controls | Step 1 done and in the images: they work through the governor, 1000 to 2000 MHz. Why they failed before is below |
+| Governor fork | [coenraadhuman/cyan-skillfish-governor](https://github.com/coenraadhuman/cyan-skillfish-governor), branch `smu`, one commit ahead of filippor's `34cea69`: the Game Mode interface and the safe range. Not yet offered upstream |
 | Governor D-Bus calls | Tested on the board, all work as a normal user. See [governor D-Bus tests](#governor-d-bus-tests) |
 | Step 1 design | Done: no `steamos-manager` fork needed. See [design for step 1](#design-for-step-1) |
+| Overlay readings | Step 3 done and in the images |
+| Sleep | Investigated on 22-12-2026, not fixed. See [sleep investigation](#sleep-investigation) |
 
 ## Game Mode GPU controls fail
 
-Tested on the board with `steamosctl`, then restored to `auto`:
+Before step 1, tested on the board with `steamosctl`, then restored to `auto`:
 
 | Call | Result |
 | --- | --- |
@@ -189,7 +191,7 @@ Load test at the slider maximum, 15-12-2026, Cyberpunk benchmark once, pinned at
 | Temperature | 73 °C peak, level at about 68 °C average in both loaded minutes |
 | GPU faults | None |
 
-Image changes, 15-12-2026, not yet built by CI:
+Image changes, 15-12-2026, in the images since that day:
 
 | File | Change |
 | --- | --- |
@@ -199,7 +201,6 @@ Image changes, 15-12-2026, not yet built by CI:
 | `files/system/usr/libexec/bc250-game-mode-gpu`, `bc250.just`, `bc250-check` | `ujust bc250-game-mode-gpu enable\|disable\|status`, check line |
 | `README.md`, `docs/fixes.md`, `docs/compared-with-upstream.md`, `docs/to-look-into.md` | The new fix |
 
-Next: push the governor fork's `smu` branch, pin its commit in `build-governor.sh`, then build the image and test it on the board.
 
 ## Step 3 progress
 
@@ -221,9 +222,45 @@ At 1850 MHz the driver's `vddgfx` reads 918 mV and the VRM 904 to 918 mV. Stock 
 
 Steps 2 and 4 could use the same route: `FanControl1` and `PerformanceProfile1` are also remote interfaces.
 
+## Sleep investigation
+
+Tested on the board on 22-12-2026 over SSH, with the kernel's staged sleep tests (`/sys/power/pm_test`) and real 20-second sleeps with a timed wake (`rtcwake -m freeze`). Sleep stays [turned off](fixes.md#sleep-and-suspend-turned-off).
+
+| Test | Result |
+| --- | --- |
+| Sleep states the firmware offers | `s2idle` only (ACPI S0, S4, S5; no S3, no low-power idle device) |
+| Staged test: freeze programs | Passes |
+| Staged test: suspend and resume all devices, GPU included | Passes in 0.3 s. Game Mode, the governor and the display carry on. Wi-Fi reconnects after about 12 s |
+| Staged test: platform | Passes |
+| Real sleep, 20 s timed wake | Never wakes. The [hardware watchdog](fixes.md#hardware-watchdog) reboots the board about a minute later |
+| Same, with the deepest CPU idle state (C2) turned off | Never wakes |
+| Same, with the GPU driver not loaded (`nomodeset`) | Never wakes, so the GPU driver isn't the cause |
+
+| Finding | Detail |
+| --- | --- |
+| The clock alarm doesn't fire | By default the kernel uses the ACPI alarm for this BIOS (`rtc_cmos.use_acpi_alarm` reads `Y`). Awake, a 4-second alarm never raises an interrupt. With `rtc_cmos.use_acpi_alarm=0` it fires on IRQ 8, but still doesn't wake a sleeping board |
+| No USB wake sources | Every USB device and hub has `power/wakeup` `disabled`, so a keyboard or controller can't wake the board |
+| The watchdog ends any sleep | The SP5100 timer keeps counting while the board sleeps and nothing feeds it, so a board that is allowed to sleep is reset after at most 60 s |
+| Still open | Whether the board sleeps and is never woken, or hangs in the last suspend step or the first resume step. Those steps aren't covered by the staged tests, and the log isn't written to disk before the reset. A power-button press during a sleep, watched on a display, would tell |
+| Don't detach the GPU driver | Unbinding `amdgpu` from a running board crashes the driver (`dc_link_aux_transfer_raw`). The reboot that followed hung at the end of shutdown until the board was power-cycled |
+
+## Boot time
+
+Measured on 22-12-2026: about 52 s from power-on to the Steam UI.
+
+| Stage | Time | Note |
+| --- | --- | --- |
+| BIOS | 12.9 s | Not changeable from Linux |
+| Boot menu and loading the kernel | 4.1 s | The menu waits 1 s |
+| Kernel and initramfs | 8.5 s | 4 to 5 s of it is Bazzite mounting the image (`ostree-prepare-root`), on every boot |
+| Start-up to Game Mode starting | 18.7 s | The BC-250 services add under 0.2 s |
+| Game Mode to the Steam UI | about 8 s | Steam |
+
+`systemd-analyze` reports over a minute for start-up on some boots. That is the weekly `fstrim` finishing in the background, not a delay.
+
 ## Open items
 
 | Item | Note |
 | --- | --- |
 | Quiet fan curve in the BIOS | Values agreed (30 % to 50 °C, 40 % at 60, 55 % at 70, 75 % at 78, 100 % at 85, slow ramps), BIOS fan fields not yet known |
-| Wi-Fi power saving off | In [to look into](to-look-into.md). Not yet tested on its own |
+| Wi-Fi power saving off | Tested on 22-12-2026: already off in Game Mode without a fix. See [to look into](to-look-into.md) |
