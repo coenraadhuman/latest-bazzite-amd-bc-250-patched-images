@@ -26,11 +26,12 @@ jobs:
     outputs:
       normal-matrix: ${{ steps.build-plan.outputs.normal-matrix }}
       normal-count: ${{ steps.build-plan.outputs.normal-count }}
-      should-build: ${{ steps.build-plan.outputs.should-build }}
+      release-count: ${{ steps.build-plan.outputs.release-count }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6.0.2
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Resolve base image digests
@@ -80,19 +81,15 @@ jobs:
             force_args+=(--force)
           fi
 
-          inputs_hash="$(git ls-files -s -- recipes files ':(exclude)*.md' | sha256sum | cut -d' ' -f1)"
-          echo "Build inputs: ${inputs_hash}"
-
           scripts/prepare-build-matrices.py \
             --current .current-base-image-digests/digests.tsv \
             --owner "${GITHUB_REPOSITORY_OWNER,,}" \
-            --inputs-hash "${inputs_hash}" \
             "${force_args[@]}"
         env:
           FORCE_BUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.force_build == true }}
 
   bluebuild:
-    name: Build Custom Image
+    name: Build ${{ matrix.image_name }}:${{ matrix.tag }}
     environment: build
     needs: base-digests
     if: needs.base-digests.outputs.normal-count != '0'
@@ -108,7 +105,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6.0.2
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Use the recipes and files of the commit to build
+        env:
+          BUILD_REF: ${{ matrix.ref }}
+        run: |
+          rm -rf recipes files
+          git checkout "${BUILD_REF}" -- recipes files
+          git log -1 --format='Building recipes and files from %h %s' "${BUILD_REF}"
 
       - name: Maximize build space
         uses: hastd/free-disk-space@68572aeaadb7f76bd408246328e95926323402b5
@@ -160,6 +166,11 @@ jobs:
           RUST_LOG_STYLE: always
           CLICOLOR_FORCE: "1"
         run: |
+          alt_tag_args=()
+          if [[ "${{ matrix.tag }}" != "latest" ]]; then
+            alt_tag_args+=(--alt-tag "${{ matrix.tag }}")
+          fi
+
           generated_recipe="recipes/.generated-${{ matrix.channel }}-${{ matrix.recipe }}"
           scripts/render-channel-recipe.py \
             --recipe "recipes/${{ matrix.recipe }}" \
@@ -167,18 +178,19 @@ jobs:
             --channel "${{ matrix.channel }}" \
             --name "${{ matrix.image_name }}" \
             --label "bc250.build-inputs=${{ matrix.inputs_hash }}" \
-            --label "bc250.build-commit=${GITHUB_SHA}" \
-            --alt-tag testing
+            --label "bc250.build-commit=${{ matrix.ref }}" \
+            "${alt_tag_args[@]}"
 
           bluebuild build -v "$generated_recipe"
 
       - name: Check published image
         env:
           IMAGE_NAME: ${{ matrix.image_name }}
+          IMAGE_TAG: ${{ matrix.tag }}
         run: |
           set -euo pipefail
 
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}:testing"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}:${IMAGE_TAG}"
           docker pull "$image"
           docker run --rm --entrypoint bootc "$image" container lint
 
@@ -197,3 +209,28 @@ jobs:
           fi
 
           docker rmi "$image"
+
+      - name: Point the other tag at the same image
+        if: matrix.also_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_NAME: ${{ matrix.image_name }}
+          IMAGE_TAG: ${{ matrix.tag }}
+          ALSO_TAG: ${{ matrix.also_tag }}
+        run: |
+          set -euo pipefail
+
+          echo "${GH_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}"
+          docker buildx imagetools create --tag "${image}:${ALSO_TAG}" "${image}:${IMAGE_TAG}"
+
+  publish-release:
+    name: Publish GitHub Release
+    needs:
+      - base-digests
+      - bluebuild
+    if: needs.base-digests.outputs.release-count != '0' && github.ref_name == github.event.repository.default_branch && needs.bluebuild.result == 'success'
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/release.yml

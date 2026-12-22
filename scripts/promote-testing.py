@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 
 from ghcr_images import RELEASED_TAG, TESTING_TAG, Registry
-from release_changes import git
 
 
 def parse_args() -> argparse.Namespace:
@@ -23,13 +22,6 @@ def released_digest(registry: Registry, package: str) -> str:
         return registry.digest(f"{registry.image(package)}:{RELEASED_TAG}")
     except RuntimeError:
         return ""
-
-
-def newest_commit(commits: set[str]) -> str:
-    known = [commit for commit in commits if commit]
-    if not known:
-        return git("rev-parse", "HEAD").strip()
-    return max(known, key=lambda commit: int(git("rev-list", "--count", commit)))
 
 
 def github_output(key: str, value: str) -> None:
@@ -57,7 +49,6 @@ def main() -> int:
             print(f"{entry['name']}: would move :{RELEASED_TAG} to {entry['digest']} (Bazzite {entry['base_version']})")
 
     github_output("promoted", str(promoted))
-    github_output("build-commit", newest_commit({entry["build_commit"] for entry in entries}))
     return 0
 
 

@@ -7,10 +7,10 @@ import time
 from dataclasses import dataclass
 
 from bc250_packages import PACKAGES
+from build_inputs import built_from
 
 PLATFORM = "linux/amd64"
 VERSION_LABEL = "org.opencontainers.image.version"
-BUILD_COMMIT_LABEL = "bc250.build-commit"
 TESTING_TAG = "testing"
 RELEASED_TAG = "latest"
 BAZZITE_VERSION = re.compile(r"\d+\.\d{8}(\.\d+)?")
@@ -72,7 +72,7 @@ class Registry:
             version = labels.get(VERSION_LABEL, "")
             if not BAZZITE_VERSION.fullmatch(version):
                 raise RuntimeError(f"{image}:{tag} has no Bazzite version label: {version!r}")
-            entries.append({**package, "digest": digest, "base_version": version, "build_commit": labels.get(BUILD_COMMIT_LABEL, "")})
+            entries.append({**package, "digest": digest, "base_version": version, "build_commit": built_from(labels)})
         return entries
 
     def tag(self, entry: dict, tag: str) -> None:

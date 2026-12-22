@@ -81,11 +81,18 @@ Example: `feat: add a fan curve that follows the hotter of the cpu and gpu`. Use
 
 ## Releases
 
-A new image reaches users in three steps, so `latest` is always an image that has run on a BC-250:
+Bazzite updates reach users by themselves. Only a change from this repository waits for a test on a BC-250:
+
+| What changed | What CI does | Tag |
+| --- | --- | --- |
+| A new Bazzite `stable`, nothing waiting for a test | Builds from `main` and releases | `latest` and `testing` |
+| A commit here that changes the images | Builds from `main` | `testing` only |
+| A new Bazzite `stable` while a change is waiting | Builds twice: the commit `latest` was built from on the new Bazzite, and `main` on the new Bazzite | `latest`, and `testing` |
+
+A change leaves `testing` in two steps:
 
 | Step | What | Who |
 | --- | --- | --- |
-| Build | CI builds and signs the images and tags them `testing` | CI, after a merge or a new Bazzite `stable` |
 | Test | My [test machine](docs/test-machine.md) follows `testing`. `scripts/test-on-board.py --host <user@board>` checks it runs that image, `ujust bc250-check` passes, no service failed and the GPU driver logged no resets | Me |
 | Promote | The "Promote tested images" workflow moves `latest` to the tested images and publishes the release | Me, from the Actions tab |
 

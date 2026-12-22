@@ -9,7 +9,8 @@ from pathlib import Path
 
 from bc250_packages import FAMILY_ORDER, Repository
 from ghcr_images import RELEASED_TAG, Registry, version_key
-from release_changes import commits_since, git, previous_release
+from build_inputs import git, newest_commit
+from release_changes import commits_since, previous_release
 from release_notes import Release, render_notes
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,7 +20,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--owner", required=True, help="GitHub and GHCR owner, for example coenraadhuman.")
     parser.add_argument("--repo", default="latest-bazzite-amd-bc-250-patched-images")
-    parser.add_argument("--target", default="HEAD", help="Commit the release tag points at.")
+    parser.add_argument("--target", help="Commit the release tag points at. Defaults to the newest commit the released images were built from.")
     parser.add_argument("--run-url", help="Workflow run URL to show in the release notes.")
     parser.add_argument("--output", type=Path, help="Where to write the notes. Defaults to release-preview/<version>.md.")
     parser.add_argument("--publish", action="store_true", help="Tag the images and publish the release. Omit for a dry run.")
@@ -54,7 +55,8 @@ def main() -> int:
     entries = sorted(registry.entries(RELEASED_TAG), key=lambda entry: FAMILY_ORDER.index(entry["family"]))
     version = max((entry["base_version"] for entry in entries), key=version_key)
     previous = previous_release(version)
-    release = Release(version, previous, git("rev-parse", args.target).strip(), args.run_url)
+    target = args.target or newest_commit({entry["build_commit"] for entry in entries})
+    release = Release(version, previous, git("rev-parse", target).strip(), args.run_url)
 
     output = args.output or ROOT / "release-preview" / f"{version}.md"
     output.parent.mkdir(parents=True, exist_ok=True)

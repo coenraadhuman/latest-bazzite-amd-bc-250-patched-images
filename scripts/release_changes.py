@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import re
-import subprocess
 from dataclasses import dataclass
 
 from bc250_packages import Repository
+from build_inputs import git
 from ghcr_images import BAZZITE_VERSION, version_key
 
 SECTIONS = {
@@ -42,10 +42,6 @@ def parse_commit(sha: str, header: str) -> Commit:
     kind, scope = match["type"], match["scope"] or ""
     section = BREAKING if match["breaking"] else SECTIONS.get(kind, OTHER)
     return Commit(sha, section, scope, match["subject"], hidden=kind == "chore" and scope == "release")
-
-
-def git(*args: str) -> str:
-    return subprocess.run(["git", *args], text=True, capture_output=True, check=True).stdout
 
 
 def previous_release(version: str) -> str | None:
